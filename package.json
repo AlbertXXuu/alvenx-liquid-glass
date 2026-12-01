@@ -14,6 +14,7 @@
       "import": "./dist/index.js"
     },
     "./styles.css": "./styles/glass.css",
+    "./glass-controls.css": "./styles/glass-controls.css",
     "./fonts.css": "./assets/fonts.css",
     "./tokens.json": "./tokens.json",
     "./budding-volume.css": "./styles/budding-volume.css",
@@ -44,6 +45,7 @@
     "check": "tsc --noEmit -p tsconfig.json && node scripts/check-docs.mjs",
     "build:lib": "vite build --config vite.lib.config.mjs && tsc -p tsconfig.lib.json",
     "build:showcase": "vite build && node scripts/copy-showcase-docs.mjs",
+    "build:evidence-demos": "node scripts/build-evidence-demos.mjs",
     "build": "npm run build:lib && npm run build:showcase",
     "test:contract": "node scripts/contract.mjs && node scripts/test-budding-geometry.mjs && node scripts/test-volume-budding.mjs && node scripts/test-workspace-volume-geometry.mjs",
     "test:runtime": "node scripts/clock-contract.mjs && node scripts/test-volume-budget.mjs && node scripts/test-optics-kernels.mjs",

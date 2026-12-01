@@ -1,0 +1,44 @@
+<!doctype html>
+<html class="ax-glass-system" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../shared/alvenx-monogram.svg">
+  <link rel="stylesheet" href="../shared/fonts.css">
+  <link rel="stylesheet" href="../shared/alvenx-ui.css">
+  <link rel="stylesheet" href="../shared/demo.css">
+  <link rel="stylesheet" href="../shared/alvenx-glass-controls.css">
+  <title>__PROJECT_NAME__ · AlvenX</title>
+  <script type="module" src="../shared/demo.js"></script>
+</head>
+<body class="ax-canvas" data-project="__PROJECT_KEY__">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="ax-product-header ax-glass-chrome">
+    <button type="button" data-alvenx-home aria-label="AlvenX, back to top">
+      <img class="ax-product-header__wordmark" src="../shared/alvenx-wordmark.svg" alt="AlvenX" width="160" height="49">
+    </button>
+    <nav aria-label="Demo navigation">
+      <a class="ax-glass-nav-item" id="all-demos" href="/#demos">All demos</a>
+      <a class="ax-glass-nav-item" id="language" href="?lang=zh-CN" lang="zh-CN" hreflang="zh-CN">简体中文</a>
+    </nav>
+  </header>
+  <main id="content">
+    <h1>__PROJECT_NAME__</h1>
+    <p id="description" class="ax-reading"></p>
+    <div class="choices" id="choices" role="group"></div>
+    <section id="view" aria-labelledby="view-title" hidden>
+      <h2 id="view-title"></h2>
+      <dl id="metrics"></dl>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="view-title">
+        <table id="evidence"></table>
+      </div>
+    </section>
+    <p id="result" class="sr-only" role="status"></p>
+    <footer>
+      <a class="ax-glass-action project-link" id="project">Project details</a>
+      <a id="source">Frozen source record</a>
+    </footer>
+    <noscript>This evidence viewer requires JavaScript.</noscript>
+  </main>
+</body>
+</html>

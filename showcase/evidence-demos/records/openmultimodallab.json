@@ -1,0 +1,228 @@
+{
+  "runs": [
+    {
+      "backend": "qwen3-vl",
+      "measurement_attempts": "306",
+      "mean_score": "0.784314",
+      "median_latency_ms": "212.855000"
+    },
+    {
+      "backend": "smolvlm2",
+      "measurement_attempts": "306",
+      "mean_score": "0.689542",
+      "median_latency_ms": "471.530850"
+    }
+  ],
+  "categories": [
+    {
+      "backend": "qwen3-vl",
+      "category": "attribute-recognition",
+      "unique_tasks": "24",
+      "mean_score": "0.958333",
+      "median_latency_ms": "178.263600"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "chart-qa",
+      "unique_tasks": "8",
+      "mean_score": "0.625000",
+      "median_latency_ms": "271.790150"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "counting",
+      "unique_tasks": "6",
+      "mean_score": "1.000000",
+      "median_latency_ms": "180.041500"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "document-key-value",
+      "unique_tasks": "10",
+      "mean_score": "0.900000",
+      "median_latency_ms": "329.741050"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "document-ocr",
+      "unique_tasks": "6",
+      "mean_score": "0.833333",
+      "median_latency_ms": "480.086200"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "event-order",
+      "unique_tasks": "4",
+      "mean_score": "0.000000",
+      "median_latency_ms": "381.016850"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "image-description",
+      "unique_tasks": "2",
+      "mean_score": "1.000000",
+      "median_latency_ms": "1657.563300"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "motion-direction",
+      "unique_tasks": "4",
+      "mean_score": "0.500000",
+      "median_latency_ms": "193.985850"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "occlusion-reasoning",
+      "unique_tasks": "3",
+      "mean_score": "0.666667",
+      "median_latency_ms": "178.275100"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "spatial-reasoning",
+      "unique_tasks": "10",
+      "mean_score": "0.800000",
+      "median_latency_ms": "190.806450"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "state-change",
+      "unique_tasks": "3",
+      "mean_score": "1.000000",
+      "median_latency_ms": "214.719000"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "table-qa",
+      "unique_tasks": "8",
+      "mean_score": "0.500000",
+      "median_latency_ms": "272.926250"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "temporal-counting",
+      "unique_tasks": "5",
+      "mean_score": "0.800000",
+      "median_latency_ms": "197.961600"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "temporal-position",
+      "unique_tasks": "8",
+      "mean_score": "0.750000",
+      "median_latency_ms": "219.780450"
+    },
+    {
+      "backend": "qwen3-vl",
+      "category": "visual-comparison",
+      "unique_tasks": "1",
+      "mean_score": "1.000000",
+      "median_latency_ms": "201.280300"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "attribute-recognition",
+      "unique_tasks": "24",
+      "mean_score": "1.000000",
+      "median_latency_ms": "411.169200"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "chart-qa",
+      "unique_tasks": "8",
+      "mean_score": "0.375000",
+      "median_latency_ms": "492.500350"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "counting",
+      "unique_tasks": "6",
+      "mean_score": "1.000000",
+      "median_latency_ms": "394.946050"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "document-key-value",
+      "unique_tasks": "10",
+      "mean_score": "0.900000",
+      "median_latency_ms": "549.295150"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "document-ocr",
+      "unique_tasks": "6",
+      "mean_score": "1.000000",
+      "median_latency_ms": "675.836100"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "event-order",
+      "unique_tasks": "4",
+      "mean_score": "0.750000",
+      "median_latency_ms": "553.177850"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "image-description",
+      "unique_tasks": "2",
+      "mean_score": "0.500000",
+      "median_latency_ms": "700.140750"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "motion-direction",
+      "unique_tasks": "4",
+      "mean_score": "0.250000",
+      "median_latency_ms": "574.484300"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "occlusion-reasoning",
+      "unique_tasks": "3",
+      "mean_score": "0.333333",
+      "median_latency_ms": "415.309800"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "spatial-reasoning",
+      "unique_tasks": "10",
+      "mean_score": "0.533333",
+      "median_latency_ms": "417.680350"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "state-change",
+      "unique_tasks": "3",
+      "mean_score": "0.666667",
+      "median_latency_ms": "572.056000"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "table-qa",
+      "unique_tasks": "8",
+      "mean_score": "0.250000",
+      "median_latency_ms": "467.526000"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "temporal-counting",
+      "unique_tasks": "5",
+      "mean_score": "0.400000",
+      "median_latency_ms": "562.315800"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "temporal-position",
+      "unique_tasks": "8",
+      "mean_score": "0.500000",
+      "median_latency_ms": "568.209450"
+    },
+    {
+      "backend": "smolvlm2",
+      "category": "visual-comparison",
+      "unique_tasks": "1",
+      "mean_score": "1.000000",
+      "median_latency_ms": "412.705100"
+    }
+  ]
+}

@@ -8,6 +8,8 @@ Full pearl volumes, refractive controls, and continuous motion. An independent R
 
 **[Explore the live showcase](https://alvenx.com/ui/)** · [Design record](docs/design-record.md) · [Design language](docs/design-language.md) · [Integration guide](docs/integration.md) · [Performance comparison](https://alvenx.com/ui/docs/hover-comparison.html)
 
+The [cross-project browser evidence demos](showcase/evidence-demos/README.md) share the portable Liquid Glass header and control stylesheet. Their input records come from already published project evidence.
+
 [![The live AlvenX pearl volume and glass controls](public/social-preview.png)](https://alvenx.com/ui/)
 
 **Design archive:** [`ui-assets-20261125`](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-assets-20261125) fixes the design record, interactive showcase source and public reproduction evidence together. The [showcase design record](https://alvenx.com/ui/#asset-record) is the browser reading entry. The [homepage publication record](docs/releases/1.4.3/README.md) documents the independently pinned **1.4.3 VolumeBuddingLink**.
