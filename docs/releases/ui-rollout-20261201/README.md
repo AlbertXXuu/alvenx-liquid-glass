@@ -2,6 +2,8 @@
 
 This version fixes the portable glass CSS and the three static evidence viewers built for AlvenX. The November 25 showcase remains the reference for the header, button contour and moving light.
 
+Revision `ui-rollout-20261201.1` pins the BrowserAgentRegression and PhysGauge browser links directly to the published aggregate file and commit used by each viewer.
+
 - [Portable glass integration](../../portable-glass-controls.md)
 - [Viewer source, frozen records and browser replay](../../../showcase/evidence-demos/README.md)
 - [Live demo directory](https://alvenx.com/#demos)

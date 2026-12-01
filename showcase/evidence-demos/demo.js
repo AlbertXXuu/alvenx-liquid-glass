@@ -12,7 +12,7 @@ const specs = {
   'browser-agent-regression': {
     case: '/work/browser-agent-regression',
     description: t('Inspect the frozen calibration outcomes and independently scored checkpoints for each controlled browser task.', '按任务查看冻结校准结果和独立评分的浏览器检查点。'),
-    source: 'https://github.com/AlbertXXuu/BrowserAgentRegression/blob/v1.0.0/docs/evidence/v1.0.0-report.md',
+    source: 'https://github.com/AlbertXXuu/BrowserAgentRegression/blob/8e2f20454b8fe2adde2305d7e6a3d0cd3900583c/src/browser_agent_regression/assets/evidence/studio-v1.json',
     views: data => data.tasks.map(task => ({
       label: task.label,
       metrics: [
@@ -27,7 +27,7 @@ const specs = {
   physgauge: {
     case: '/work/physgauge',
     description: t('Inspect frozen collision calibration and the separate learned-dynamics study.', '查看冻结的碰撞校准结果与独立的动力学学习研究。'),
-    source: 'https://github.com/AlbertXXuu/PhysGauge/blob/v1.0.0/docs/evidence/v1.0.0-report.md',
+    source: 'https://github.com/AlbertXXuu/PhysGauge/blob/110df3b8dbd91f1a9c060512aedcd4e6faca87bf/src/physgauge/assets/evidence/studio-v1.json',
     views: ({ calibration, learnedStudy }) => [{
       label: t('Collision calibration', '碰撞校准'),
       metrics: [
