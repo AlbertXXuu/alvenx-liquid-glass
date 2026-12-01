@@ -12,7 +12,7 @@
 
 React 从包根导入。以 `.alvenx-design` 包住组件，使用同一个 `useGlassSettings()` 返回的 `clock`、`settings` 和 `reduced`。在顶部渲染 `useStudioLight(clock, root, settings.ambient, reduced)` 的 SVG 定义。文字透镜使用原生输入编辑与选区，指针或方向键移动光学覆盖层。插入体积组件时使用它们自己的布局容器与业务回调。玻璃的层级、曲线和材质参数可见[集成指南](integration.md)、[设计语言](design-language.md)及[文字透镜](text-lens.md)。
 
-原生页面从同一个版本提供头部字标与样式，在外层使用 `.ax-glass-system`。页头带 `class="ax-product-header ax-glass-chrome" data-ax-header-optics`，导航链接使用 `.ax-glass-nav-item` 与内层 `.ax-glass-nav-label`。品牌字标为 `type="button" data-alvenx-home`，读写页面状态仍由各项目负责。调用 `mountNativeGlass(document)` 后，桌面悬停增强会采样当前导航字形；组件卸载时调用返回的清理函数。CSS 管理按下、悬停、焦点和方向光。减少动态、强制颜色和 WebGL 不可用时仍保留原生导航。
+原生页面从同一个版本提供头部字标与样式，在外层使用 `.ax-glass-system`。页头带 `class="ax-product-header ax-glass-chrome" data-ax-header-optics`，导航链接使用 `.ax-glass-nav-item` 与内层 `.ax-glass-nav-label`。品牌字标为 `type="button" data-alvenx-home`，读写页面状态仍由各项目负责。调用 `mountNativeGlass(document)` 后，鼠标悬停增强会采样当前导航字形。使用原生 `<details>` 作为页头语言或其他有字披露控件时，在 `<summary class="ax-glass-nav-item">` 上增加 `data-ax-header-disclosure`，文字继续使用 `.ax-glass-nav-label`，透射与相邻导航共用绘制流程；组件卸载时调用返回的清理函数。CSS 管理按下、悬停、焦点和方向光。减少动态、强制颜色和 WebGL 不可用时仍保留原生导航。
 
 ```js
 import '@alvenx/liquid-glass/native.css';

@@ -106,5 +106,5 @@ export function paintControlInk(target: HTMLCanvasElement, hit: HTMLElement, bou
   context.setTransform(target.width / width, 0, 0, target.height / height, 0, 0);
   const input = hit.querySelector('input:is([type=text], [type=number], [type=search], :not([type]))');
   if (input instanceof HTMLInputElement) return paintNativeInput(context, input, bounds);
-  return (hit instanceof HTMLButtonElement || hit instanceof HTMLAnchorElement) && paintLabel(context, hit, bounds);
+  return hit.matches('button, a, summary[data-ax-header-disclosure]') && paintLabel(context, hit, bounds);
 }

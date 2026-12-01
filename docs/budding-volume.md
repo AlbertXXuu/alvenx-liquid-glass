@@ -22,7 +22,7 @@ The mother is 54 CSS pixels, or 44 at viewport widths at most 360 pixels.
 The accepted `explore me!` label and its measured optical margins are fixed.
 Actual occupied width pushes the following item. Keep the discovery pair on
 its own row on narrow screens; do not absolutely position the adjacent link.
-The mother toggles, including during animation. Detached hover and press are
+The mother toggles, including during animation. An opening destination becomes a native pointer and keyboard target once both visible dimensions are at least 44 CSS pixels and the label reaches 60% opacity (growth 0.92). The moving target uses the same rendered box for activation and its pointer cursor. Closing disables the destination immediately. Detached hover and press are
 independent. Version 1.4.1 adds bounded, touch-centered deformation and damped
 release. Approaching either lobe shapes that lobe; holding and pulling captures
 the primary pointer. Movement beyond 6 CSS pixels consumes the activation, so a

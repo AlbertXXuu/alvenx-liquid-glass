@@ -98,7 +98,7 @@ export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTran
   const findTarget = (node: EventTarget | null) => {
     const item = node instanceof Element ? node.closest(targetSelector) : null;
     return item instanceof HTMLElement &&
-      shell.contains(item) && item.matches('a, button') && !item.matches(':disabled') ? item : null;
+      shell.contains(item) && item.matches('a, button, summary[data-ax-header-disclosure]') && !item.matches(':disabled') ? item : null;
   };
   const onPointerOver = (event: PointerEvent) => {
     if (event.isPrimary && event.pointerType !== 'touch') select(findTarget(event.target));
