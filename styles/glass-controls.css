@@ -100,7 +100,7 @@
     position: absolute;
     z-index: -1;
     inset: var(--ax-glass-paint-inset);
-    clip-path: var(--ax-glass-path);
+    clip-path: var(--ax-glass-painted-path, var(--ax-glass-path));
     opacity: var(--ax-glass-reveal);
     pointer-events: none;
     content: "";
@@ -115,14 +115,14 @@
   }
 
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
-    padding: var(--ax-glass-bevel);
+    padding: var(--ax-glass-rim-padding, var(--ax-glass-bevel));
     background: linear-gradient(var(--ax-glass-light-angle),
       rgb(255 255 255 / 95%), rgb(255 255 255 / 38%) 52%, rgb(79 70 229 / 24%));
-    -webkit-mask: linear-gradient(white, white) content-box, linear-gradient(white, white);
-    mask: linear-gradient(white, white) content-box, linear-gradient(white, white);
+    -webkit-mask: var(--ax-glass-rim-mask, linear-gradient(white, white) content-box, linear-gradient(white, white));
+    mask: var(--ax-glass-rim-mask, linear-gradient(white, white) content-box, linear-gradient(white, white));
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    border-radius: var(--ax-glass-corner);
+    border-radius: var(--ax-glass-rim-radius, var(--ax-glass-corner));
   }
 
   @supports (clip-path: shape(from 0 0, hline to 100%, close)) {
@@ -132,7 +132,7 @@
       --ax-glass-c: calc(.72 * var(--ax-glass-corner));
       --ax-glass-d: calc(.52 * var(--ax-glass-corner));
       --ax-glass-e: calc(.76 * var(--ax-glass-corner));
-      --ax-glass-path: shape(from var(--ax-glass-corner) 0,
+      --ax-glass-curve:
         hline to calc(100% - var(--ax-glass-corner)),
         curve by var(--ax-glass-e) var(--ax-glass-a) with var(--ax-glass-b) 0 / var(--ax-glass-d) 0,
         curve by var(--ax-glass-a) var(--ax-glass-e) with var(--ax-glass-a) var(--ax-glass-a) / var(--ax-glass-a) var(--ax-glass-c),
@@ -145,7 +145,8 @@
         vline to var(--ax-glass-corner),
         curve by var(--ax-glass-a) calc(-1 * var(--ax-glass-e)) with 0 calc(-1 * var(--ax-glass-b)) / 0 calc(-1 * var(--ax-glass-d)),
         curve by var(--ax-glass-e) calc(-1 * var(--ax-glass-a)) with var(--ax-glass-a) calc(-1 * var(--ax-glass-a)) / var(--ax-glass-c) calc(-1 * var(--ax-glass-a)),
-        close);
+        close;
+      --ax-glass-path: shape(from var(--ax-glass-corner) 0, var(--ax-glass-curve));
     }
 
     @media (prefers-contrast: no-preference) {
@@ -154,6 +155,44 @@
           rgb(255 255 255 / 70%), transparent 32%, transparent 68%, rgb(79 70 229 / 18%)),
           rgb(255 255 255 / 55%);
       }
+    }
+  }
+
+  @supports (clip-path: shape(evenodd from 0 0, hline to 100%, close)) {
+    .ax-glass-system .ax-glass-action::after {
+      /* Inset the same cubic contour to keep the bevel continuous around each corner. */
+      --ax-glass-rim-width: 1px;
+      --ax-glass-rim-r: calc(var(--ax-glass-corner) - var(--ax-glass-rim-width));
+      --ax-glass-rim-a: calc(.24 * var(--ax-glass-rim-r));
+      --ax-glass-rim-b: calc(.04 * var(--ax-glass-rim-r));
+      --ax-glass-rim-c: calc(.72 * var(--ax-glass-rim-r));
+      --ax-glass-rim-d: calc(.52 * var(--ax-glass-rim-r));
+      --ax-glass-rim-e: calc(.76 * var(--ax-glass-rim-r));
+      --ax-glass-rim-far: calc(100% - var(--ax-glass-corner));
+      --ax-glass-rim-padding: 0;
+      --ax-glass-rim-radius: 0;
+      --ax-glass-rim-mask: none;
+      --ax-glass-painted-path: shape(evenodd from var(--ax-glass-corner) 0, var(--ax-glass-curve),
+        move to var(--ax-glass-corner) var(--ax-glass-rim-width),
+        hline to var(--ax-glass-rim-far),
+        curve by var(--ax-glass-rim-e) var(--ax-glass-rim-a) with var(--ax-glass-rim-b) 0 / var(--ax-glass-rim-d) 0,
+        curve by var(--ax-glass-rim-a) var(--ax-glass-rim-e) with var(--ax-glass-rim-a) var(--ax-glass-rim-a) / var(--ax-glass-rim-a) var(--ax-glass-rim-c),
+        vline to var(--ax-glass-rim-far),
+        curve by calc(-1 * var(--ax-glass-rim-a)) var(--ax-glass-rim-e) with 0 var(--ax-glass-rim-b) / 0 var(--ax-glass-rim-d),
+        curve by calc(-1 * var(--ax-glass-rim-e)) var(--ax-glass-rim-a) with calc(-1 * var(--ax-glass-rim-a)) var(--ax-glass-rim-a) / calc(-1 * var(--ax-glass-rim-c)) var(--ax-glass-rim-a),
+        hline to var(--ax-glass-corner),
+        curve by calc(-1 * var(--ax-glass-rim-e)) calc(-1 * var(--ax-glass-rim-a)) with calc(-1 * var(--ax-glass-rim-b)) 0 / calc(-1 * var(--ax-glass-rim-d)) 0,
+        curve by calc(-1 * var(--ax-glass-rim-a)) calc(-1 * var(--ax-glass-rim-e)) with calc(-1 * var(--ax-glass-rim-a)) calc(-1 * var(--ax-glass-rim-a)) / calc(-1 * var(--ax-glass-rim-a)) calc(-1 * var(--ax-glass-rim-c)),
+        vline to var(--ax-glass-corner),
+        curve by var(--ax-glass-rim-a) calc(-1 * var(--ax-glass-rim-e)) with 0 calc(-1 * var(--ax-glass-rim-b)) / 0 calc(-1 * var(--ax-glass-rim-d)),
+        curve by var(--ax-glass-rim-e) calc(-1 * var(--ax-glass-rim-a)) with var(--ax-glass-rim-a) calc(-1 * var(--ax-glass-rim-a)) / var(--ax-glass-rim-c) calc(-1 * var(--ax-glass-rim-a)),
+        close);
+    }
+  }
+
+  @supports not (clip-path: shape(evenodd from 0 0, hline to 100%, close)) {
+    .ax-glass-system .ax-glass-action {
+      --ax-glass-path: inset(0 round var(--ax-glass-corner));
     }
   }
 
