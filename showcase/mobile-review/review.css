@@ -239,7 +239,8 @@ button,input,a,pre{touch-action:manipulation}
 .ax-product-header .lab-nav-label{display:inline-flex;align-items:center;min-width:0}
 .ax-product-header .lab-language__toggle .lab-nav-label{gap:8px}
 .ax-product-header .lab-nav-arrow{display:inline-block;flex:0 0 auto;margin-inline-start:.35em}
-.ax-product-header .lab-header-ink{position:absolute;display:none;pointer-events:none}
+/* Keep refracted glyphs above the locale panel at z-index 120. */
+.ax-product-header .lab-header-ink{position:absolute;z-index:121;display:none;pointer-events:none}
 .ax-product-header .lab-header-ink[data-active]{display:block}
 .ax-product-header [data-ax-header-ink="linear"],.ax-product-header [data-ax-header-ink="linear"] span{-webkit-text-fill-color:transparent}
 .lab .ax-product-header{--lab-header-light-gain:clamp(0,calc(var(--lab-header-specular,.65) / .65),1)}
