@@ -41,10 +41,10 @@
 
 .ax-glass-system .ax-glass-nav-item { min-block-size: 44px; }
 .ax-glass-system .ax-glass-nav-label { display: inline-flex; align-items: center; gap: inherit; }
-:where(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label) { position: relative; }
+:where(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label, .ax-glass-surface) { position: relative; }
 
 @media (forced-colors: none) {
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label, .ax-glass-surface) {
     --ax-glass-corner: 16px;
     --ax-glass-fill: rgb(238 246 255 / 72%);
     --ax-glass-ink: #0B1731;
@@ -108,8 +108,8 @@
     --ax-glass-paint-inset: -7px -10px;
   }
 
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::before,
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::before,
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::after {
     position: absolute;
     z-index: -1;
     inset: var(--ax-glass-paint-inset);
@@ -120,7 +120,7 @@
     transition: var(--ax-glass-paint-transition, opacity 360ms cubic-bezier(.22, 1, .36, 1));
   }
 
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::before {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::before {
     background-color: var(--ax-glass-fill);
     background-image: var(--ax-glass-face-image,
       radial-gradient(ellipse at var(--ax-glass-light-x) var(--ax-glass-light-y), rgb(255 255 255 / 28%), transparent 75%));
@@ -128,7 +128,7 @@
     backdrop-filter: blur(var(--ax-glass-blur)) saturate(148%);
   }
 
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::after {
     padding: var(--ax-glass-rim-padding, var(--ax-glass-bevel));
     background-image: var(--ax-glass-edge-image, linear-gradient(var(--ax-glass-light-angle),
       rgb(255 255 255 / 95%), rgb(255 255 255 / 38%) 52%, rgb(79 70 229 / 24%)));
@@ -170,8 +170,59 @@
         rgb(79 70 229 / calc(.28 + .16 * var(--ax-action-press))) 100%);
   }
 
+
+  .ax-glass-system .ax-glass-surface[data-ax-glass-profile="room"] {
+    container-type: size;
+    --ax-glass-corner: clamp(30px, 10cqmin, 64px);
+    --ax-glass-fill: rgb(233 242 255 / 56%);
+    --ax-glass-blur: 24px;
+  }
+
+  .ax-glass-system .ax-glass-surface[data-ax-glass-profile="panel"] {
+    --ax-glass-corner: clamp(26px, 3.3vw, 42px);
+    --ax-glass-fill: var(--ax-glass-surface-tint, rgb(247 251 255 / 51%));
+    --ax-glass-blur: 14px;
+  }
+
+  .ax-glass-system .ax-glass-surface[data-ax-glass-profile="panel"]::before {
+    --ax-glass-face-image: radial-gradient(ellipse 75% 105% at var(--ax-glass-light-x) var(--ax-glass-light-y),
+      rgb(255 255 255 / 29%), transparent 78%);
+  }
+
+  .ax-glass-system .ax-glass-action[data-ax-glass-profile="tile"] {
+    min-block-size: var(--ax-glass-tile-size, 52px);
+    --ax-glass-corner: calc(.44 * var(--ax-glass-tile-size, 52px));
+  }
+
+  .ax-glass-system .ax-glass-surface[data-ax-glass-profile="room"]::before {
+    --ax-glass-face-image: radial-gradient(ellipse 78% 100% at var(--ax-glass-light-x) var(--ax-glass-light-y),
+      rgb(255 255 255 / 41%), rgb(255 255 255 / 14%) 38%, transparent 78%),
+      linear-gradient(var(--ax-glass-light-angle), rgb(147 197 253 / 13%), transparent 48%, rgb(167 139 250 / 12%));
+  }
+
+  .ax-glass-system .ax-glass-action[data-ax-glass-profile="tile"]::before {
+    --ax-glass-face-image: radial-gradient(ellipse 73% 134% at var(--ax-action-light-x) var(--ax-action-light-y),
+      rgb(255 255 255 / calc(.31 + .28 * var(--ax-action-hover) - .11 * var(--ax-action-press))), transparent 77%),
+      linear-gradient(var(--ax-action-light-angle), rgb(147 197 253 / 13%), transparent 44%,
+        rgb(255 255 255 / 9%) 72%, rgb(167 139 250 / calc(.10 + .05 * var(--ax-action-press))));
+  }
+
+  .ax-glass-system .ax-glass-surface:is([data-ax-glass-profile="room"], [data-ax-glass-profile="panel"])::after {
+    --ax-glass-edge-image: radial-gradient(ellipse 74% 118% at var(--ax-glass-light-x) var(--ax-glass-light-y),
+      rgb(255 255 255 / 38%), rgb(255 255 255 / 12%) 40%, transparent 76%),
+      linear-gradient(var(--ax-glass-light-angle), rgb(255 255 255 / 39%), rgb(243 248 255 / 19%) 45%,
+        rgb(227 235 255 / 13%) 70%, rgb(79 70 229 / 9%));
+  }
+
+  .ax-glass-system .ax-glass-action[data-ax-glass-profile="tile"]::after {
+    --ax-glass-edge-image: radial-gradient(ellipse 70% 130% at var(--ax-action-light-x) var(--ax-action-light-y),
+      rgb(255 255 255 / calc(.28 + .27 * var(--ax-action-hover))), transparent 74%),
+      linear-gradient(var(--ax-action-light-angle), rgb(255 255 255 / 51%), rgb(243 248 255 / 24%) 47%,
+        rgb(227 235 255 / 16%) 70%, rgb(79 70 229 / calc(.11 + .08 * var(--ax-action-press))));
+  }
+
   @supports (clip-path: shape(from 0 0, hline to 100%, close)) {
-    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu, [data-ax-nav-item], [data-ax-nav-label]) {
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface, [data-ax-nav-item], [data-ax-nav-label]) {
       --ax-glass-a: calc(var(--ax-glass-unit-a, .24) * var(--ax-glass-corner));
       --ax-glass-b: calc(var(--ax-glass-unit-b, .04) * var(--ax-glass-corner));
       --ax-glass-c: calc(var(--ax-glass-unit-c, .72) * var(--ax-glass-corner));
@@ -204,7 +255,7 @@
   }
 
   @supports (clip-path: shape(evenodd from 0 0, hline to 100%, close)) {
-    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::after {
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-surface, [data-ax-nav-item], [data-ax-nav-label])::after {
       /* Inset the same cubic contour to keep the bevel continuous around each corner. */
       --ax-glass-rim-width: 1px;
       --ax-glass-rim-r: calc(var(--ax-glass-corner) - var(--ax-glass-rim-width));
@@ -242,8 +293,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu)::before,
-    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu)::after { transition: none; }
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::before,
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu, .ax-glass-surface)::after { transition: none; }
   }
 }
 
