@@ -27,3 +27,5 @@ const dispose = mountNativeGlass(document);
 The native action face and bevel use the same eight cubic segments. The bevel is the space between the face contour and its one-CSS-pixel inset counterpart. Native keyboard focus stays on the control.
 
 A native action paints a specular spot, directional shoulder and lower bounce on its face. Its rim uses the same light direction. The cubic contact transition shifts the light between rest, hover or focus, and press while preserving the hit geometry. Reduced motion resolves the same poses directly. The showcase mobile menu uses a shared outer contour for the blurred face and a 1 px inset rim to protect label readability.
+
+Native navigation and actions use a shared light response, including Language on the homepage. Each surface retains its role-specific fill and target size. The navigation bevel uses the same cubic corner coefficients on its face and both rim contours.

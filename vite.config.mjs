@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { defineConfig } from 'vite';
 
-const archiveTag = 'ui-detail-20261201';
+const archiveTag = 'ui-hover-detail-20261201';
 const repository = 'https://github.com/AlbertXXuu/alvenx-liquid-glass';
 const recordPath = fileURLToPath(new URL('./docs/design-record.md', import.meta.url));
 const recordModule = 'virtual:alvenx-design-record';

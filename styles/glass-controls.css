@@ -76,11 +76,11 @@
   }
 
   .ax-glass-system .ax-glass-action:active { --ax-glass-fill: rgb(225 235 255 / 93%); }
-  .ax-glass-system .ax-glass-action { --ax-action-contact-target: 0; }
-  .ax-glass-system .ax-glass-action:where(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]) { --ax-action-contact-target: 0; }
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]):where(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
     --ax-action-contact-target: 1;
   }
-  .ax-glass-system .ax-glass-action:active:not(:disabled, [aria-disabled="true"]) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]):active:not(:disabled, [aria-disabled="true"]) {
     --ax-action-contact-target: 2;
   }
   .ax-glass-system .ax-glass-action:is(:disabled, [aria-disabled="true"]) { --ax-glass-reveal: .46; }
@@ -139,8 +139,8 @@
     border-radius: var(--ax-glass-rim-radius, var(--ax-glass-corner));
   }
 
-  .ax-glass-system .ax-glass-action::before,
-  .ax-glass-system .ax-glass-action::after {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::before,
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::after {
     /* Shift the specular spot and the colored bounce together. The contact state never moves the hit area. */
     --ax-action-contact: var(--ax-action-contact-target);
     --ax-action-hover: min(1, var(--ax-action-contact));
@@ -152,7 +152,7 @@
       --ax-action-contact 260ms cubic-bezier(.22, 1, .36, 1), background-color 220ms cubic-bezier(.22, 1, .36, 1);
   }
 
-  .ax-glass-system .ax-glass-action::before {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::before {
     --ax-glass-face-image:
       radial-gradient(ellipse 67% 140% at var(--ax-action-light-x) var(--ax-action-light-y),
         rgb(255 255 255 / calc(.36 + .29 * var(--ax-action-hover) - .15 * var(--ax-action-press))) 0%,
@@ -162,7 +162,7 @@
       linear-gradient(0deg, rgb(79 70 229 / calc(.10 + .13 * var(--ax-action-press))), transparent 33%);
   }
 
-  .ax-glass-system .ax-glass-action::after {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::after {
     --ax-glass-edge-image:
       radial-gradient(ellipse 65% 155% at var(--ax-action-light-x) var(--ax-action-light-y),
         rgb(255 255 255 / calc(.25 + .37 * var(--ax-action-hover))) 0%, transparent 67%),
@@ -171,12 +171,12 @@
   }
 
   @supports (clip-path: shape(from 0 0, hline to 100%, close)) {
-    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu) {
-      --ax-glass-a: calc(.24 * var(--ax-glass-corner));
-      --ax-glass-b: calc(.04 * var(--ax-glass-corner));
-      --ax-glass-c: calc(.72 * var(--ax-glass-corner));
-      --ax-glass-d: calc(.52 * var(--ax-glass-corner));
-      --ax-glass-e: calc(.76 * var(--ax-glass-corner));
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu, [data-ax-nav-item], [data-ax-nav-label]) {
+      --ax-glass-a: calc(var(--ax-glass-unit-a, .24) * var(--ax-glass-corner));
+      --ax-glass-b: calc(var(--ax-glass-unit-b, .04) * var(--ax-glass-corner));
+      --ax-glass-c: calc(var(--ax-glass-unit-c, .72) * var(--ax-glass-corner));
+      --ax-glass-d: calc(var(--ax-glass-unit-d, .52) * var(--ax-glass-corner));
+      --ax-glass-e: calc(var(--ax-glass-unit-e, .76) * var(--ax-glass-corner));
       --ax-glass-curve:
         hline to calc(100% - var(--ax-glass-corner)),
         curve by var(--ax-glass-e) var(--ax-glass-a) with var(--ax-glass-b) 0 / var(--ax-glass-d) 0,
@@ -204,15 +204,15 @@
   }
 
   @supports (clip-path: shape(evenodd from 0 0, hline to 100%, close)) {
-    .ax-glass-system .ax-glass-action::after {
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, [data-ax-nav-item], [data-ax-nav-label])::after {
       /* Inset the same cubic contour to keep the bevel continuous around each corner. */
       --ax-glass-rim-width: 1px;
       --ax-glass-rim-r: calc(var(--ax-glass-corner) - var(--ax-glass-rim-width));
-      --ax-glass-rim-a: calc(.24 * var(--ax-glass-rim-r));
-      --ax-glass-rim-b: calc(.04 * var(--ax-glass-rim-r));
-      --ax-glass-rim-c: calc(.72 * var(--ax-glass-rim-r));
-      --ax-glass-rim-d: calc(.52 * var(--ax-glass-rim-r));
-      --ax-glass-rim-e: calc(.76 * var(--ax-glass-rim-r));
+      --ax-glass-rim-a: calc(var(--ax-glass-unit-a, .24) * var(--ax-glass-rim-r));
+      --ax-glass-rim-b: calc(var(--ax-glass-unit-b, .04) * var(--ax-glass-rim-r));
+      --ax-glass-rim-c: calc(var(--ax-glass-unit-c, .72) * var(--ax-glass-rim-r));
+      --ax-glass-rim-d: calc(var(--ax-glass-unit-d, .52) * var(--ax-glass-rim-r));
+      --ax-glass-rim-e: calc(var(--ax-glass-unit-e, .76) * var(--ax-glass-rim-r));
       --ax-glass-rim-far: calc(100% - var(--ax-glass-corner));
       --ax-glass-rim-padding: 0;
       --ax-glass-rim-radius: 0;
