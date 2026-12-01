@@ -358,7 +358,11 @@ button,input,a,pre{touch-action:manipulation}
  @media(forced-colors:none){
   .lab .ax-product-header nav :is(button,a){--lab-nav-compact-paint:block;--lab-nav-row-shoulder:none;--lab-nav-row-rim:none}
   .lab .ax-product-header nav :is(button,a):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
-  @supports (clip-path:shape(from 0 0,hline to 100%,close)){
+  .lab .ax-product-header nav.ax-cubic-surface{
+   -webkit-backdrop-filter:blur(20px) saturate(135%);
+   backdrop-filter:blur(20px) saturate(135%);
+  }
+  @supports (clip-path:shape(evenodd from 0 0,hline to 100%,close)){
    .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface{
     --ax-cubic-r:30.4px;
     --ax-cubic-unit-a:.24;
@@ -368,21 +372,47 @@ button,input,a,pre{touch-action:manipulation}
     --ax-cubic-unit-e:.76;
     background:transparent;
     border-color:transparent;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
    }
    .ax-product-header nav.ax-cubic-surface::before,.ax-product-header nav.ax-cubic-surface::after{
     content:"";
     position:absolute;
     z-index:-1;
+    inset:-1px;
     pointer-events:none;
-    clip-path:var(--ax-surface-cubic);
    }
    .ax-product-header nav.ax-cubic-surface::before{
-    inset:-1px;
-    background:linear-gradient(var(--ax-glass-light-angle,180deg),rgb(255 255 255 / calc(.69 * var(--lab-header-light-gain))),transparent 58%,rgb(144 150 220 / calc(.22 * var(--lab-header-light-gain)))),rgb(242 247 255/.65);
+    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.94);
+    -webkit-backdrop-filter:blur(20px) saturate(135%);
+    backdrop-filter:blur(20px) saturate(135%);
+    clip-path:var(--ax-surface-cubic);
    }
    .ax-product-header nav.ax-cubic-surface::after{
-    inset:0;
-    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.91);
+    /* Keep the rim on the blurred face contour, with its inner edge 1px inset. */
+    --ax-rim-r:calc(var(--ax-cubic-r) - 1px);
+    --ax-rim-a:calc(var(--ax-cubic-unit-a) * var(--ax-rim-r));
+    --ax-rim-b:calc(var(--ax-cubic-unit-b) * var(--ax-rim-r));
+    --ax-rim-c:calc(var(--ax-cubic-unit-c) * var(--ax-rim-r));
+    --ax-rim-d:calc(var(--ax-cubic-unit-d) * var(--ax-rim-r));
+    --ax-rim-e:calc(var(--ax-cubic-unit-e) * var(--ax-rim-r));
+    background:linear-gradient(var(--ax-glass-light-angle,180deg),rgb(255 255 255 / calc(.74 * var(--lab-header-light-gain))),rgb(255 255 255/.35) 48%,rgb(120 132 210 / calc(.17 * var(--lab-header-light-gain))));
+    clip-path: shape(evenodd from var(--ax-cubic-r) 0, var(--ax-surface-curve),
+      move to var(--ax-cubic-r) 1px,
+      hline to calc(100% - var(--ax-cubic-r)),
+      curve by var(--ax-rim-e) var(--ax-rim-a) with var(--ax-rim-b) 0 / var(--ax-rim-d) 0,
+      curve by var(--ax-rim-a) var(--ax-rim-e) with var(--ax-rim-a) var(--ax-rim-a) / var(--ax-rim-a) var(--ax-rim-c),
+      vline to calc(100% - var(--ax-cubic-r)),
+      curve by calc(-1 * var(--ax-rim-a)) var(--ax-rim-e) with 0 var(--ax-rim-b) / 0 var(--ax-rim-d),
+      curve by calc(-1 * var(--ax-rim-e)) var(--ax-rim-a) with calc(-1 * var(--ax-rim-a)) var(--ax-rim-a) / calc(-1 * var(--ax-rim-c)) var(--ax-rim-a),
+      hline to var(--ax-cubic-r),
+      curve by calc(-1 * var(--ax-rim-e)) calc(-1 * var(--ax-rim-a)) with calc(-1 * var(--ax-rim-b)) 0 / calc(-1 * var(--ax-rim-d)) 0,
+      curve by calc(-1 * var(--ax-rim-a)) calc(-1 * var(--ax-rim-e)) with calc(-1 * var(--ax-rim-a)) calc(-1 * var(--ax-rim-a)) / calc(-1 * var(--ax-rim-a)) calc(-1 * var(--ax-rim-c)),
+      vline to var(--ax-cubic-r),
+      curve by var(--ax-rim-a) calc(-1 * var(--ax-rim-e)) with 0 calc(-1 * var(--ax-rim-b)) / 0 calc(-1 * var(--ax-rim-d)),
+      curve by var(--ax-rim-e) calc(-1 * var(--ax-rim-a)) with var(--ax-rim-a) calc(-1 * var(--ax-rim-a)) / var(--ax-rim-c) calc(-1 * var(--ax-rim-a)),
+      close
+    );
    }
   }
  }

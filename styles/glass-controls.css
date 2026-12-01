@@ -5,6 +5,12 @@
   initial-value: 0deg;
 }
 
+@property --ax-action-contact {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @keyframes ax-glass-orbit { to { --ax-glass-phase: 1turn; } }
 
 .ax-glass-system {
@@ -70,7 +76,14 @@
   }
 
   .ax-glass-system .ax-glass-action:active { --ax-glass-fill: rgb(225 235 255 / 93%); }
-  .ax-glass-system .ax-glass-action:disabled { --ax-glass-reveal: .46; }
+  .ax-glass-system .ax-glass-action { --ax-action-contact-target: 0; }
+  .ax-glass-system .ax-glass-action:where(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+    --ax-action-contact-target: 1;
+  }
+  .ax-glass-system .ax-glass-action:active:not(:disabled, [aria-disabled="true"]) {
+    --ax-action-contact-target: 2;
+  }
+  .ax-glass-system .ax-glass-action:is(:disabled, [aria-disabled="true"]) { --ax-glass-reveal: .46; }
 
   .ax-glass-system .ax-glass-nav-item {
     --ax-glass-reveal: 0;
@@ -104,25 +117,57 @@
     opacity: var(--ax-glass-reveal);
     pointer-events: none;
     content: "";
-    transition: opacity 360ms cubic-bezier(.22, 1, .36, 1);
+    transition: var(--ax-glass-paint-transition, opacity 360ms cubic-bezier(.22, 1, .36, 1));
   }
 
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::before {
-    background: radial-gradient(ellipse at var(--ax-glass-light-x) var(--ax-glass-light-y),
-        rgb(255 255 255 / 28%), transparent 75%), var(--ax-glass-fill);
+    background-color: var(--ax-glass-fill);
+    background-image: var(--ax-glass-face-image,
+      radial-gradient(ellipse at var(--ax-glass-light-x) var(--ax-glass-light-y), rgb(255 255 255 / 28%), transparent 75%));
     -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(148%);
     backdrop-filter: blur(var(--ax-glass-blur)) saturate(148%);
   }
 
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
     padding: var(--ax-glass-rim-padding, var(--ax-glass-bevel));
-    background: linear-gradient(var(--ax-glass-light-angle),
-      rgb(255 255 255 / 95%), rgb(255 255 255 / 38%) 52%, rgb(79 70 229 / 24%));
+    background-image: var(--ax-glass-edge-image, linear-gradient(var(--ax-glass-light-angle),
+      rgb(255 255 255 / 95%), rgb(255 255 255 / 38%) 52%, rgb(79 70 229 / 24%)));
     -webkit-mask: var(--ax-glass-rim-mask, linear-gradient(white, white) content-box, linear-gradient(white, white));
     mask: var(--ax-glass-rim-mask, linear-gradient(white, white) content-box, linear-gradient(white, white));
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     border-radius: var(--ax-glass-rim-radius, var(--ax-glass-corner));
+  }
+
+  .ax-glass-system .ax-glass-action::before,
+  .ax-glass-system .ax-glass-action::after {
+    /* Shift the specular spot and the colored bounce together. The contact state never moves the hit area. */
+    --ax-action-contact: var(--ax-action-contact-target);
+    --ax-action-hover: min(1, var(--ax-action-contact));
+    --ax-action-press: max(0, calc(var(--ax-action-contact) - 1));
+    --ax-action-light-x: clamp(0%, calc(var(--ax-glass-light-x) + 7% * var(--ax-action-hover) - 3% * var(--ax-action-press)), 100%);
+    --ax-action-light-y: clamp(0%, calc(var(--ax-glass-light-y) + 12% * var(--ax-action-hover) + 5% * var(--ax-action-press)), 100%);
+    --ax-action-light-angle: calc(var(--ax-glass-light-angle) + 13deg * var(--ax-action-hover) - 7deg * var(--ax-action-press));
+    --ax-glass-paint-transition: opacity 360ms cubic-bezier(.22, 1, .36, 1),
+      --ax-action-contact 260ms cubic-bezier(.22, 1, .36, 1), background-color 220ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .ax-glass-system .ax-glass-action::before {
+    --ax-glass-face-image:
+      radial-gradient(ellipse 67% 140% at var(--ax-action-light-x) var(--ax-action-light-y),
+        rgb(255 255 255 / calc(.36 + .29 * var(--ax-action-hover) - .15 * var(--ax-action-press))) 0%,
+        rgb(255 255 255 / 15%) 42%, transparent 74%),
+      linear-gradient(var(--ax-action-light-angle), rgb(147 197 253 / 18%) 0%, transparent 44%,
+        rgb(255 255 255 / 12%) 62%, rgb(167 139 250 / calc(.13 + .08 * var(--ax-action-press))) 100%),
+      linear-gradient(0deg, rgb(79 70 229 / calc(.10 + .13 * var(--ax-action-press))), transparent 33%);
+  }
+
+  .ax-glass-system .ax-glass-action::after {
+    --ax-glass-edge-image:
+      radial-gradient(ellipse 65% 155% at var(--ax-action-light-x) var(--ax-action-light-y),
+        rgb(255 255 255 / calc(.25 + .37 * var(--ax-action-hover))) 0%, transparent 67%),
+      linear-gradient(var(--ax-action-light-angle), rgb(255 255 255 / 78%) 0%, rgb(255 255 255 / 44%) 48%,
+        rgb(79 70 229 / calc(.28 + .16 * var(--ax-action-press))) 100%);
   }
 
   @supports (clip-path: shape(from 0 0, hline to 100%, close)) {

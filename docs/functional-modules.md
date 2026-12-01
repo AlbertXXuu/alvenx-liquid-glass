@@ -25,3 +25,5 @@ const dispose = mountNativeGlass(document);
 `npm ci` 后运行 `npm run build:lib` 生成模块与类型，运行 `npm run build:showcase` 重建展示。原生页面可用 `node scripts/build-header-transmission.mjs <输出目录>` 只生成浏览器入口。一个页面混用多个 React 部件时沿用同一时钟。先检查常态、鼠标悬停、按下和键盘焦点，再检查窄屏、减少动态和透明度降级。页面源码和包目录可在对应的 GitHub 标签查阅，授权范围见[资产声明](../LICENSE-NOTICE.md)。
 
 The native action face and bevel use the same eight cubic segments. The bevel is the space between the face contour and its one-CSS-pixel inset counterpart. Native keyboard focus stays on the control.
+
+A native action paints a specular spot, directional shoulder and lower bounce on its face. Its rim uses the same light direction. The cubic contact transition shifts the light between rest, hover or focus, and press while preserving the hit geometry. Reduced motion resolves the same poses directly. The showcase mobile menu uses a shared outer contour for the blurred face and a 1 px inset rim to protect label readability.
