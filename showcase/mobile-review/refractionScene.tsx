@@ -1,5 +1,5 @@
 import type { ControlledSceneSize } from '../../src/ControlledScene';
-import { SAMPLE_TEXT_FAMILY } from './useSampleText';
+import { SAMPLE_TEXT_FAMILY } from '../../src/text-lens/useSampleText';
 export const OPTICAL_TEXT_FAMILY='"AlvenX Optical Latin", MiSans, sans-serif';
 
 /** The SVG selection layer and the controlled raster share these values. */

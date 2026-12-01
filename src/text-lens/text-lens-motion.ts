@@ -1,4 +1,4 @@
-import { clamp } from '../src/geometry';
+import { clamp } from '../geometry';
 
 export type TextLensPose = {
   x: number;

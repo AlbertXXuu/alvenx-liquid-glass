@@ -1,4 +1,4 @@
-import {lensBlurRadii, lensGaussianPrefilterGLSL, lensPrefilterRadii, lensTransmissionGLSL} from '../src/lensTransmission';
+import {lensBlurRadii, lensGaussianPrefilterGLSL, lensPrefilterRadii, lensTransmissionGLSL} from '../lensTransmission';
 
 type TextLensSampleFrame = {
   sceneWidth: number;

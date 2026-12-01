@@ -161,3 +161,5 @@ Copyright © 2026 AlvenX. Source and design are publicly viewable with **all rig
 The optical studies by [Kube](https://kube.io/blog/liquid-glass-css-svg/) and [Apple's Liquid Glass design session](https://developer.apple.com/videos/play/wwdc2025/219/) informed the research. This is AlvenX's implementation and design language; it does not use Apple's native renderer.
 
 The accepted homepage entrance is available as [`VolumeBuddingLink`](docs/budding-volume.md), including its server-rendered first frame and reversible toggle. The original `BuddingLink` remains available.
+
+[Functional modules and native browser entry](docs/functional-modules.md)

@@ -9,10 +9,10 @@ const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(ts.tran
 
 const geometryUrl = moduleUrl(await read('../src/geometry.ts'));
 const withGeometry = async path => moduleUrl((await read(path))
-  .replace("'../src/geometry'", JSON.stringify(geometryUrl)));
+  .replace("'../geometry'", JSON.stringify(geometryUrl)));
 const { contourShape, cubicFramePath, shellPath } = await import(geometryUrl);
-const { createTextLensTransition, sampleTextLensTransition } = await import(await withGeometry('../showcase/text-lens-motion.ts'));
-const { textLensOutline } = await import(await withGeometry('../showcase/text-lens-shape.ts'));
+const { createTextLensTransition, sampleTextLensTransition } = await import(await withGeometry('../src/text-lens/text-lens-motion.ts'));
+const { textLensOutline } = await import(await withGeometry('../src/text-lens/text-lens-shape.ts'));
 
 function close(actual, expected, epsilon = 1e-7) {
   assert.ok(Math.abs(actual - expected) <= epsilon, 'Values differ: ' + actual + ', ' + expected);

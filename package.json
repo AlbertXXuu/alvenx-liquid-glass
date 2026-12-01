@@ -1,6 +1,6 @@
 {
   "name": "@alvenx/liquid-glass",
-  "version": "1.5.0-agent.1",
+  "version": "1.5.0-agent.2",
   "description": "AlvenX owner-approved blue-violet volume and interactive glass design kit",
   "private": true,
   "license": "UNLICENSED",
@@ -15,6 +15,10 @@
     },
     "./styles.css": "./styles/glass.css",
     "./glass-controls.css": "./styles/glass-controls.css",
+    "./text-lens.css": "./styles/text-lens.css",
+    "./header-optics.css": "./styles/header-optics.css",
+    "./native.css": "./styles/native.css",
+    "./native.js": "./dist/header/alvenx-native.mjs",
     "./fonts.css": "./assets/fonts.css",
     "./tokens.json": "./tokens.json",
     "./budding-volume.css": "./styles/budding-volume.css",
@@ -43,7 +47,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
     "check": "tsc --noEmit -p tsconfig.json && node scripts/check-docs.mjs",
-    "build:lib": "vite build --config vite.lib.config.mjs && tsc -p tsconfig.lib.json",
+    "build:lib": "vite build --config vite.lib.config.mjs && node scripts/build-header-transmission.mjs && tsc -p tsconfig.lib.json",
     "build:showcase": "vite build && node scripts/copy-showcase-docs.mjs",
     "build:evidence-demos": "node scripts/build-evidence-demos.mjs",
     "build": "npm run build:lib && npm run build:showcase",

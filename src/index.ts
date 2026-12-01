@@ -31,3 +31,10 @@ export { emptyMotion, lobeTransform, springStep } from './budding-volume/motion'
 
 export { WorkspaceVolume } from './workspace-volume/WorkspaceVolume';
 export type { WorkspaceVolumeProps } from './workspace-volume/WorkspaceVolume';
+
+export { TextLensStudy } from './text-lens/TextLensStudy';
+export type { TextLensStudyProps } from './text-lens/TextLensStudy';
+export { useStudioLight } from './StudioLight';
+
+export { attachHeaderTransmission } from './headerTransmission';
+export type { HeaderTransmissionOptions } from './headerTransmission';

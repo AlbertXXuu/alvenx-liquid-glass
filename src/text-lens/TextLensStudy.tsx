@@ -1,10 +1,11 @@
 import {useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent} from 'react';
-import {ControlledScene, type ControlledSceneSize, type GlassClock} from '../../src';
-import {resolveGlassOptics} from '../../src/opticalSupport';
-import type {ReviewSettings} from '../../src/reviewSettings';
-import {createTextLensTransition, sampleTextLensTransition, type TextLensPose} from '../text-lens-motion';
-import {textLensOutline} from '../text-lens-shape';
-import {createTextLensEnvironment, type TextLensEnvironment} from '../text-lens-environment';
+import {ControlledScene, type ControlledSceneSize} from '../ControlledScene';
+import type {GlassClock} from '../GlassClock';
+import {resolveGlassOptics} from '../opticalSupport';
+import type {ReviewSettings} from '../reviewSettings';
+import {createTextLensTransition, sampleTextLensTransition, type TextLensPose} from './text-lens-motion';
+import {textLensOutline} from './text-lens-shape';
+import {createTextLensEnvironment, type TextLensEnvironment} from './text-lens-environment';
 import {useSampleText} from './useSampleText';
 import {TextLensTransmission} from './TextLensTransmission';
 
@@ -21,12 +22,13 @@ type Drag = {
   velocity: Partial<TextLensPose>;
   deformationBase?: TextLensPose;
 };
-type Props = {
+export type TextLensStudyProps = {
   clock: GlassClock;
   settings: ReviewSettings;
   reduced: boolean;
   language: 'en' | 'zh-CN';
   refractionEnabled: boolean;
+  initialText?: string;
   label: string;
   moveLabel: string;
   statusText: (status: 'loading' | 'composing' | 'error') => string;
@@ -100,7 +102,7 @@ function poseAt(size: ControlledSceneSize, center: {x: number; y: number}, motio
 }
 
 /** The registered lighting and active native text supply the transmission scene. */
-export function TextLensStudy({clock, settings, reduced, language, refractionEnabled, label, moveLabel, statusText}: Props) {
+export function TextLensStudy({clock, settings, reduced, language, refractionEnabled, initialText, label, moveLabel, statusText}: TextLensStudyProps) {
   const identifier = `text-lens-${useId().replace(/[^a-z0-9]/gi, '')}`;
   const anchor = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -116,7 +118,7 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
   const hovering = useRef(false);
   const latest = useRef({settings, reduced});
   latest.current = {settings, reduced};
-  const sampleText = useSampleText(language === 'zh-CN' ? '发布检查单' : 'Release checklist');
+  const sampleText = useSampleText(initialText ?? (language === 'zh-CN' ? '发布检查单' : 'Release checklist'));
 
   const commit = useCallback((pose: TextLensPose, motion: Motion, time: number) => {
     const next = {pose, motion, time};
@@ -304,13 +306,13 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
   const studio = clock.studioLight?.gradients;
   const sampleStatus = sampleText.status === 'ready' ? '' : statusText(sampleText.status);
 
-  return <ControlledScene className="lab-optical-scene text-lens-stage" paint={light}>
+  return <ControlledScene className="text-lens-stage" paint={light}>
     <span data-text-lens-stage-anchor ref={anchor} aria-hidden="true"/>
     <input ref={input} className="text-lens-source" data-text-lens-source aria-label={label} aria-describedby={`${identifier}-status`}
       dir="auto" lang={language} placeholder={label} spellCheck={false} {...sampleText.inputProps}
       onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}/>
     <span className="text-lens-status" id={`${identifier}-status`} role="status">{sampleStatus}</span>
-    {frame && pose && outline && <div className="lab-moving-lens text-lens-body" data-local-glass="r3-free-lens" data-text-lens-body
+    {frame && pose && outline && <div className="text-lens-body" data-local-glass="r3-free-lens" data-text-lens-body
       data-motion={frame.motion} data-frame-time={frame.time} data-transition={transition.current ? JSON.stringify(transition.current.curve) : undefined}
       data-x={pose.x} data-y={pose.y} data-width={pose.width} data-height={pose.height} data-strength={pose.strength}
       data-text-lens-angle={0} data-refraction-strength={scale}

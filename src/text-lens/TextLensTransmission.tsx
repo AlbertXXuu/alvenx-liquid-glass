@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react';
-import {createTextLensSampler} from '../text-lens-sampler';
-import {paintTextLensSource} from '../text-lens-source';
+import {createTextLensSampler} from './text-lens-sampler';
+import {paintTextLensSource} from './text-lens-source';
 import {prepareSampleText} from './useSampleText';
 
 type Sampler = ReturnType<typeof createTextLensSampler>;

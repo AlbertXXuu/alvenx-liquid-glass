@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 import { defineConfig } from 'vite';
 
-const archiveTag = 'ui-assets-20261125';
+const archiveTag = 'ui-modules-20261201';
 const repository = 'https://github.com/AlbertXXuu/alvenx-liquid-glass';
 const recordPath = fileURLToPath(new URL('./docs/design-record.md', import.meta.url));
 const recordModule = 'virtual:alvenx-design-record';
@@ -43,6 +43,7 @@ export default defineConfig({
   }],
   build: {
     outDir: 'site-dist',
+    manifest: true,
     emptyOutDir: true,
     rollupOptions: {
       input: {

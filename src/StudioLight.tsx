@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, type RefObject } from 'react';
-import { studioLightDirection, studioLightPeriod, type GlassClock, type StudioLight } from '../../src/GlassClock';
+import { studioLightDirection, studioLightPeriod, type GlassClock, type StudioLight } from './GlassClock';
 
-/** All showcase reflectors follow the same studio light, including off-stage controls. */
+/** All scene reflectors follow the same studio light, including off-stage controls. */
 export function useStudioLight(clock: GlassClock, root: RefObject<HTMLDivElement | null>, ambient: boolean, reduced: boolean) {
   const id = `studio-light-${useId().replace(/[^a-z0-9-]/gi, '')}`;
   const light = useRef<StudioLight>({

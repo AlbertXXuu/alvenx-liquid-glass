@@ -1,4 +1,4 @@
-import {contourShape, shellPath} from '../src/geometry';
+import {contourShape, shellPath} from '../geometry';
 import type {TextLensPose} from './text-lens-motion';
 
 export function textLensOutline({width, height}: Pick<TextLensPose, 'width' | 'height'>) {

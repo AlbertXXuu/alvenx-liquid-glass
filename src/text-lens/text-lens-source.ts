@@ -1,4 +1,4 @@
-import { paintNativeInput } from '../src/controlInk';
+import { paintNativeInput } from '../controlInk';
 
 const pixelBudget = 6_000_000;
 
