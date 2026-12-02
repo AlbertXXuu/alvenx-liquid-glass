@@ -310,7 +310,7 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
 
   return <ControlledScene className="text-lens-stage" paint={light}>
     <span data-text-lens-stage-anchor ref={anchor} aria-hidden="true"/>
-    {editLabel && <LiquidControl id={`${identifier}-edit`} clock={clock} className="text-lens-edit" onClick={() => input.current?.focus({preventScroll: true})}>
+    {editLabel && <LiquidControl id={`${identifier}-edit`} clock={clock} className="text-lens-edit" onClick={() => input.current?.focus()}>
       <span data-text-lens-edit>{editLabel}</span>
     </LiquidControl>}
     <input ref={input} className="text-lens-source" data-text-lens-source aria-label={label} aria-describedby={`${identifier}-status`}
