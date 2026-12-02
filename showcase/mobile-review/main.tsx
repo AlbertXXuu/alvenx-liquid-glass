@@ -56,7 +56,8 @@ function Showcase(){
     <button type="button" onClick={()=>go('language')}><span className="lab-nav-label ax-cubic-surface">{t('Design')}</span></button>
     <button type="button" onClick={()=>go('code')}><span className="lab-nav-label ax-cubic-surface">{t('Code')}</span></button>
     <a href={REPO} target="_blank" rel="noreferrer" aria-label={t('GitHub (opens in a new tab)')}><span className="lab-nav-label ax-cubic-surface"><span>GitHub</span><span className="lab-nav-arrow" aria-hidden="true">↗</span></span></a>
-    <LanguageControl language={language} onLanguageChange={setLanguage} busy={languageStatus==='loading'} error={languageStatus==='error'}/>
+    {/* An opened compact navigation owns the lifetime of its nested disclosure. */}
+    <LanguageControl key={menuOpen ? 'compact-open' : 'compact-closed'} language={language} onLanguageChange={setLanguage} busy={languageStatus==='loading'} error={languageStatus==='error'}/>
    </nav>
    <HeaderNavTransmission header={header} clock={clock}/>
   </header>
