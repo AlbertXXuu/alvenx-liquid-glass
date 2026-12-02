@@ -27,7 +27,7 @@
     color: #52647a;
   }
 
-  .ax-glass-system [data-ax-header-optics] :is(.ax-glass-nav-item, [data-ax-nav-item]):is(:hover, :focus-visible, :active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])),
+  .ax-glass-system [data-ax-header-optics] :is(.ax-glass-nav-item, [data-ax-nav-item]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *), :focus-visible, :active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])),
   .ax-glass-system [data-ax-header-optics] details[open] > :is(.ax-glass-nav-item, [data-ax-nav-item]) {
     --ax-header-nav-reveal: 1;
     color: #0b1731;

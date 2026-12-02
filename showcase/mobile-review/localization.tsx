@@ -86,6 +86,7 @@ export const SHOWCASE_CHINESE_COPY: Readonly<Record<string, string>> = {
   'A clear view. A living edge.': '视野清晰，边缘灵动。',
   'Light & form': '光与形',
   'Drag the refractive lens, or use arrow keys': '拖动折射透镜，或使用方向键移动',
+  'Edit sample text': '编辑示例文字',
   'Progress': '进度',
   'Continuous switch': '连续交互开关',
   'On': '开启',

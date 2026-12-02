@@ -63,7 +63,7 @@
   }
 
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu),
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item):is(:hover, :focus-visible, :active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *), :focus-visible, :active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
     border-color: transparent;
     background: transparent;
     box-shadow: none;
@@ -71,13 +71,13 @@
 
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item) { color: var(--ax-glass-ink); }
 
-  .ax-glass-system .ax-glass-action:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"]) {
+  .ax-glass-system .ax-glass-action:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *), :focus-visible, [aria-expanded="true"], [aria-pressed="true"]) {
     --ax-glass-fill: rgb(248 251 255 / 85%);
   }
 
   .ax-glass-system .ax-glass-action:active { --ax-glass-fill: rgb(225 235 255 / 93%); }
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]) { --ax-action-contact-target: 0; }
-  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]):where(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]):where(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *), :focus-visible):not(:disabled, [aria-disabled="true"]) {
     --ax-action-contact-target: 1;
   }
   .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, [data-ax-nav-item]):active:not(:disabled, [aria-disabled="true"]) {
@@ -91,7 +91,7 @@
     --ax-glass-blur: 14px;
   }
 
-  .ax-glass-system .ax-glass-nav-item:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+  .ax-glass-system .ax-glass-nav-item:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *), :focus-visible, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
     --ax-glass-reveal: 1;
   }
 

@@ -65,7 +65,7 @@ function Showcase(){
    <section id="refraction" className="lab-section">
     <h2 className="visually-hidden">{t('Text refraction')}</h2>
     <div data-text-lens-stage>
-     <TextLensStudy clock={clock} settings={settings} reduced={reduced} language={language} refractionEnabled={on} label={t('Sample text')} moveLabel={t('Drag the refractive lens, or use arrow keys')}
+     <TextLensStudy clock={clock} settings={settings} reduced={reduced} language={language} refractionEnabled={on} label={t('Sample text')} moveLabel={t('Drag the refractive lens, or use arrow keys')} editLabel={t('Edit sample text')}
       statusText={status=>t(status==='error'?'The sample font could not load. Your text is kept; edit to retry.':status==='loading'?'Preparing sample typography…':'Finish choosing your text to update the sample.')}/>
     </div>
     <div className="lab-controls text-lens-controls">
@@ -82,7 +82,7 @@ function Showcase(){
     </div>
    </section>
    <section id="fields" className="lab-section"><div className="lab-section-heading"><div><p className="eyebrow">{t('03 / TYPE CLEARLY')}</p><h2>{t('The surface bends.')}<br/>{t('Your words stay clear.')}</h2></div></div>
-    <ControlledScene className="lab-field-scene" paint={fieldPaint} paintCanvas={fieldCanvas}><form className="lab-composer" onSubmit={e=>{e.preventDefault();const value=message.trim();setFeedback(!value?'Write a message before sending.':value.toLowerCase()==='fluency'?'<3':'Good question… but I don’t understand.');}}><LiquidControl id="r3-message" clock={clock} kind="field" className="lab-message"><input aria-label={t('Preview message')} placeholder={t('Ask anything…')} value={message} onChange={e=>{setMessage(e.target.value);setFeedback('');}}/></LiquidControl><LiquidControl id="r3-send" clock={clock} kind="circle" className="lab-send" label={t('Send preview message')} type="submit"><Arrow/></LiquidControl></form><p className="lab-message-feedback" role="status">{t(feedback)}</p></ControlledScene>
+    <ControlledScene className="lab-field-scene" paint={fieldPaint} paintCanvas={fieldCanvas}><form className="lab-composer" onSubmit={e=>{e.preventDefault();const value=message.trim();setFeedback(!value?'Write a message before sending.':value.toLowerCase()==='fluency'?'<3':'Good question… but I don’t understand.');}}><LiquidControl id="r3-message" clock={clock} kind="field" className="lab-message"><input enterKeyHint="send" aria-label={t('Preview message')} placeholder={t('Ask anything…')} value={message} onChange={e=>{setMessage(e.target.value);setFeedback('');}}/></LiquidControl><LiquidControl id="r3-send" clock={clock} kind="circle" className="lab-send" label={t('Send preview message')} type="submit"><Arrow/></LiquidControl></form><p className="lab-message-feedback" role="status">{t(feedback)}</p></ControlledScene>
    </section>
 
    <section id="large-panels" className="lab-section lab-large-panels"><div className="lab-section-heading"><div><p className="eyebrow">{t('READ AND WRITE')}</p><h2>{t('A quiet center. A rounded edge.')}</h2></div><GlassSwitch id="panel-grid" label={t('Show background grid')} checked={panelGrid} clock={clock} controlledRefraction onChange={setPanelGrid}/></div>

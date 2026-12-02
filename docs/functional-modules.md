@@ -41,3 +41,12 @@ The native action face and bevel use the same eight cubic segments. The bevel is
 A native action paints a specular spot, directional shoulder and lower bounce on its face. Its rim uses the same light direction. The cubic contact transition shifts the light between rest, hover or focus, and press while preserving the hit geometry. Reduced motion resolves the same poses directly. The showcase mobile menu uses a shared outer contour for the blurred face and a 1 px inset rim to protect label readability.
 
 Native navigation and actions use a shared light response, including Language on the homepage. Each surface retains its role-specific fill and target size. The navigation bevel uses the same cubic corner coefficients on its face and both rim contours.
+
+## Apple 浏览器输入适配
+
+- 从实际 `PointerEvent.pointerType` 判断来自手指还是指针。触摸开始时清理页头悬停折射，玻璃继续提供按下、焦点与已展开反馈。指针恢复活动后即时恢复悬停。相同 iPad 窗口可以交替使用这两种输入。
+- 横屏和分屏的弹出内容用自己的滚动区并受到可见视口约束。首页和菜单采用 CSS 安全区，大拇指能到达实际操作。保留浏览器缩放和原生文本选择。
+- 主要操作可用手指点按或拖动。装饰层不接收手势。需要移动的玻璃区域只在实际命中处接管相应手势，周围正常滚动和双指缩放。
+- Playwright WebKit 的设备配置用来验证几何、输入事件和阅读顺序。Safari 的系统栏、软键盘以及触控板手感需要实机验证。
+
+依据 [WebKit 的 iPadOS Pointer Events](https://webkit.org/blog/10247/new-webkit-features-in-safari-13-1/) 和 [Apple 手势设计指南](https://developer.apple.com/design/human-interface-guidelines/gestures)。

@@ -69,7 +69,7 @@ button,input,a,pre{touch-action:manipulation}
 .lab-device pre{font:12px/1.65 ui-monospace,monospace;max-height:330px;overflow:auto;padding:20px;border:1px solid #CCD3EB;border-radius:16px;background:#E9EDFA;margin:24px 0 18px;white-space:pre-wrap;word-break:break-word}
 .device-actions{display:flex;align-items:center;gap:20px}
 .device-actions p{font-size:12px;color:#596C90}
-.lab footer{max-width:1200px;margin:auto;padding:26px 40px 40px;border-top:1px solid #CCD4EB;display:flex;align-items:center;gap:30px}
+.lab footer{max-width:1200px;margin:auto;padding:26px max(40px,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(40px,env(safe-area-inset-left,0px));border-top:1px solid #CCD4EB;display:flex;align-items:center;gap:30px}
 .lab footer img{height:auto}
 .lab footer p{font-size:12px;line-height:1.7;color:#5C6C91;margin:0}
 .lab footer a{font-size:12px;margin-left:auto}
@@ -80,7 +80,7 @@ button,input,a,pre{touch-action:manipulation}
 .lab-optical-scene{height:320px}
 .lab-parameter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lab-section-heading{gap:28px}
-.lab footer{flex-wrap:wrap;padding:26px 30px}
+.lab footer{flex-wrap:wrap;padding:26px max(30px,env(safe-area-inset-right,0px)) max(26px,env(safe-area-inset-bottom,0px)) max(30px,env(safe-area-inset-left,0px))}
 .lab footer a{margin-left:0}
 }
 @media(max-width:600px){
@@ -109,7 +109,7 @@ button,input,a,pre{touch-action:manipulation}
 .lab-disclosure{width:190px;font-size:12px}
 .lab-reset{width:126px;font-size:11px}
 .lab-device .lab-disclosure{margin-top:18px}
-.lab footer{padding:25px 18px;gap:20px}
+.lab footer{padding:25px max(18px,env(safe-area-inset-right,0px)) max(25px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));gap:20px}
 .lab footer p{width:100%}
 .lab footer a{margin-left:auto}
 .phone-break{display:initial}
@@ -121,8 +121,8 @@ button,input,a,pre{touch-action:manipulation}
    the live studio retains its visibility-aware ambient animation. */
 :root{background:#F1F5FF}
 .lab{background:radial-gradient(ellipse at 8% 2%,#BCDDFB99,transparent 29%),radial-gradient(ellipse at 93% 8%,#C8B7F38C,transparent 29%),radial-gradient(ellipse at 68% 65%,#CFCAF94D,transparent 40%),linear-gradient(145deg,#FBFDFF,#F1F5FF 48%,#EEF0FC)}
-.lab main{padding-top:116px}
-.lab-section{scroll-margin-top:112px}
+.lab main{padding:calc(116px + env(safe-area-inset-top,0px)) max(40px,env(safe-area-inset-right,0px)) 0 max(40px,env(safe-area-inset-left,0px))}
+.lab-section{scroll-margin-top:calc(112px + env(safe-area-inset-top,0px))}
 .ax-product-header{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:calc(min(100%,1480px) - 2 * clamp(18px,5vw,74px));max-width:calc(100% - 2 * max(clamp(18px,5vw,74px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)));min-height:70px;padding:12px 18px 12px 22px;display:flex;align-items:center;justify-content:space-between;gap:28px;border-radius:26px;z-index:100;background:rgb(255 255 255/.26);border:1px solid rgb(255 255 255/.68);box-shadow:inset 0 1px 0 rgb(255 255 255/.72),inset 0 -1px 0 rgb(79 70 229/.06),0 24px 72px rgb(71 105 148/.12);backdrop-filter:blur(18px) saturate(148%);-webkit-backdrop-filter:blur(18px) saturate(148%)}
 /* BEGIN AlvenX cubic surface contours */
 :is(.ax-product-header, .ax-cubic-surface, #alvenx-header,
@@ -235,7 +235,7 @@ button,input,a,pre{touch-action:manipulation}
 .ax-product-header__wordmark{display:block;width:160px;height:auto;aspect-ratio:330/100;color-scheme:light}
 .ax-product-header nav{margin-left:auto;display:flex;align-items:center;gap:clamp(8px,1vw,12px);color:#52647A;font:590 .78rem/1.5 'Instrument Sans',MiSans,'PingFang SC','Microsoft YaHei UI',Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-optical-sizing:auto;text-rendering:optimizeLegibility}
 .ax-product-header nav > :is(a,button){font:inherit;letter-spacing:inherit;text-transform:inherit;min-height:44px;padding:10px 14px;color:inherit;background:transparent;border:1px solid transparent;border-radius:999px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;transition:color 240ms ease,background-color 320ms cubic-bezier(.22,1,.36,1),border-color 320ms cubic-bezier(.22,1,.36,1),box-shadow 320ms cubic-bezier(.22,1,.36,1)}
-.ax-product-header nav > :is(a,button):is(:hover,:focus-visible){background:rgb(255 255 255/.35);border-color:rgb(255 255 255/.82);box-shadow:inset 0 1px 0 rgb(255 255 255/.72);color:#0B1731}
+.ax-product-header nav > :is(a,button):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible){background:rgb(255 255 255/.35);border-color:rgb(255 255 255/.82);box-shadow:inset 0 1px 0 rgb(255 255 255/.72);color:#0B1731}
 .ax-product-header .lab-nav-label{display:inline-flex;align-items:center;min-width:0}
 .ax-product-header .lab-language__toggle .lab-nav-label{gap:8px}
 .ax-product-header .lab-nav-arrow{display:inline-block;flex:0 0 auto;margin-inline-start:.35em}
@@ -254,11 +254,11 @@ button,input,a,pre{touch-action:manipulation}
   .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]){
    position:relative;
   }
-  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]){
+  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]){
    box-shadow:none;
    background-image:var(--lab-nav-row-shoulder,radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.18 * var(--lab-header-light-gain))),transparent 72%));
   }
-  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true])::after{
+  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true])::after{
    content:var(--lab-nav-row-rim,"");
    position:absolute;
    inset:-1px;
@@ -271,12 +271,12 @@ button,input,a,pre{touch-action:manipulation}
    opacity:var(--lab-header-light-gain);
    filter:var(--lab-header-saturation,none);
   }
-  .lab .ax-product-header [data-alvenx-home]:is(:hover,:focus-visible)::after{inset:0}
+  .lab .ax-product-header [data-alvenx-home]:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible)::after{inset:0}
  }
 }
 @media(forced-colors:none){
  .lab .ax-product-header .lab-language__panel button{--lab-nav-compact-paint:block;--lab-nav-row-shoulder:none;--lab-nav-row-rim:none}
- .lab .ax-product-header .lab-language__panel button:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
+ .lab .ax-product-header .lab-language__panel button:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
  .ax-product-header .lab-nav-label{
   position:relative;
   isolation:isolate;
@@ -284,8 +284,8 @@ button,input,a,pre{touch-action:manipulation}
   --lab-nav-pill-inline:11px;
   --lab-nav-pill-block:10px;
  }
- .ax-product-header :is(button,a):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::before,
- .ax-product-header :is(button,a):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::after{
+ .ax-product-header :is(button,a):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::before,
+ .ax-product-header :is(button,a):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::after{
   content:"";
   display:var(--lab-nav-compact-paint,none);
   position:absolute;
@@ -353,12 +353,12 @@ button,input,a,pre{touch-action:manipulation}
 }
 @media(max-width:1100px){
  .ax-product-header .lab-menu{display:inline-grid}
- .ax-product-header nav{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;background:rgb(244 249 255/.94);box-shadow:0 18px 44px rgb(71 105 148/.16);border:1px solid rgb(255 255 255/.68);border-radius:26px;align-items:stretch;isolation:isolate}
+ .ax-product-header nav{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;background:rgb(244 249 255/.66);box-shadow:0 18px 44px rgb(71 105 148/.16);border:1px solid rgb(255 255 255/.68);border-radius:26px;align-items:stretch;isolation:isolate}
  .ax-product-header[data-menu-open=true] nav{display:grid}
  .ax-product-header nav > :is(a,button){min-width:0;justify-content:flex-start}
  @media(forced-colors:none){
   .lab .ax-product-header nav :is(button,a){--lab-nav-compact-paint:block;--lab-nav-row-shoulder:none;--lab-nav-row-rim:none}
-  .lab .ax-product-header nav :is(button,a):is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
+  .lab .ax-product-header nav :is(button,a):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
   .lab .ax-product-header nav.ax-cubic-surface{
    -webkit-backdrop-filter:blur(20px) saturate(135%);
    backdrop-filter:blur(20px) saturate(135%);
@@ -384,7 +384,7 @@ button,input,a,pre{touch-action:manipulation}
     pointer-events:none;
    }
    .ax-product-header nav.ax-cubic-surface::before{
-    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.94);
+    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.66);
     -webkit-backdrop-filter:blur(20px) saturate(135%);
     backdrop-filter:blur(20px) saturate(135%);
     clip-path:var(--ax-surface-cubic);
@@ -419,7 +419,7 @@ button,input,a,pre{touch-action:manipulation}
  }
 }
 @media(max-width:600px){
- .lab main{padding-top:110px}
+ .lab main{padding:calc(110px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))}
   .lab-switches{max-width:none;padding:14px 18px}
  .lab-controls{padding:20px 18px}
  .lab-parameter-grid{padding:22px 18px}
@@ -510,4 +510,23 @@ button,input,a,pre{touch-action:manipulation}
   clip-path:var(--ax-surface-cubic);
  }
  .lab :is(.lab-parameter-grid, .lab-switches) :focus-visible { outline-offset:-3px }
+}
+
+
+
+/* Constrain compact navigation to the usable viewport and let its own rows scroll. */
+@media(max-width:1100px) and (max-height:420px){
+ .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface{
+  max-block-size:calc(100vh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  max-block-size:calc(100dvh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  align-content:start;
+  grid-auto-rows:max-content;
+  background:rgb(244 249 255/.97);
+  border-color:rgb(255 255 255/.68);
+  clip-path:var(--ax-surface-cubic);
+ }
+ .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface::before,
+ .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface::after{content:none}
 }

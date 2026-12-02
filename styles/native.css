@@ -1,3 +1,9 @@
 @import "./brand-interface.css";
 @import "./glass-controls.css";
 @import "./header-optics.css";
+
+/* Keep the canonical centered header inside iPhone and iPad safe areas. */
+.ax-glass-system .ax-product-header[data-ax-header-optics] {
+  top: calc(var(--ax-product-header-top) + env(safe-area-inset-top, 0px));
+  max-width: calc(100% - 2 * max(clamp(18px, 5vw, 74px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+}

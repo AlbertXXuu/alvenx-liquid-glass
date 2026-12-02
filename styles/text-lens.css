@@ -22,3 +22,10 @@
   .text-lens-source:focus{border-bottom-color:Highlight}
   .text-lens-focus{stroke:Highlight}
 }
+
+.alvenx-design .text-lens-edit{display:none}
+@media(any-pointer:coarse){
+  .alvenx-design .text-lens-edit{display:block;position:absolute;z-index:4;inset-block-start:10px;inset-inline-end:14px;width:max-content;min-width:116px;height:44px}
+  .alvenx-design .text-lens-edit>.glass-hit{padding-inline:12px;font-size:13px}
+  .text-lens-source:focus{z-index:3}
+}

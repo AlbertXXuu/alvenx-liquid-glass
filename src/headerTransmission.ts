@@ -40,7 +40,8 @@ function paintFrame(item: HTMLElement, style: CSSStyleDeclaration, labelSelector
 
 /** Attach the showcase's local label transmission to existing native navigation. */
 export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTransmissionOptions = {}) {
-  const view = shell.ownerDocument.defaultView;
+  const owner = shell.ownerDocument;
+  const view = owner.defaultView;
   if (!view) return () => {};
   const clock = options.clock ?? new GlassClock();
   const canvas = options.canvas ?? shell.ownerDocument.createElement('canvas');
@@ -71,6 +72,7 @@ export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTran
   let from = 0;
   let amount = 0;
   let failed = false;
+  let inputMode: 'touch' | 'fine' | undefined;
 
   const conceal = () => {
     if (shown) delete shown.dataset.axHeaderInk;
@@ -109,6 +111,19 @@ export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTran
   const reset = () => {
     select(null);
     conceal();
+  };
+
+  // CSS :hover can stay latched after a tap. Use the last real pointer source
+  // so an iPad can alternate between a finger and its trackpad at any width.
+  const onPointerInput = (event: PointerEvent) => {
+    if (!event.isPrimary || !event.pointerType) return;
+    const mode = event.pointerType === 'touch' ? 'touch' : 'fine';
+    if (mode === inputMode) return;
+    inputMode = mode;
+    const root = owner.documentElement;
+    if (root.dataset.axGlassPointer !== mode) root.dataset.axGlassPointer = mode;
+    if (mode === 'touch') reset();
+    else select(findTarget(event.target));
   };
 
   const draw = () => {
@@ -189,6 +204,8 @@ export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTran
   shell.addEventListener('pointerover', onPointerOver);
   shell.addEventListener('pointerout', onPointerOut);
   view.addEventListener('blur', reset);
+  owner.addEventListener('pointerdown', onPointerInput, {capture: true, passive: true});
+  owner.addEventListener('pointermove', onPointerInput, {capture: true, passive: true});
   shell.ownerDocument.fonts?.addEventListener('loadingdone', refreshSource);
   forced.addEventListener('change', refreshSource);
   reduced.addEventListener('change', refreshSource);
@@ -209,6 +226,8 @@ export function attachHeaderTransmission(shell: HTMLElement, options: HeaderTran
     shell.removeEventListener('pointerover', onPointerOver);
     shell.removeEventListener('pointerout', onPointerOut);
     view.removeEventListener('blur', reset);
+    owner.removeEventListener('pointerdown', onPointerInput, true);
+    owner.removeEventListener('pointermove', onPointerInput, true);
     shell.ownerDocument.fonts?.removeEventListener('loadingdone', refreshSource);
     forced.removeEventListener('change', refreshSource);
     reduced.removeEventListener('change', refreshSource);

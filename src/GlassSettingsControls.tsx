@@ -207,7 +207,7 @@ export function GlassNumber({id,label,value,min,max,precision,unit,clock,onCommi
   const invalid=editing&&dirty.current&&!compositionActive&&(!parsedDraft||parsedDraft.value<min||parsedDraft.value>max);
   return <span className="parameter-value">
     <LiquidControl id={`${id}-number`} kind="field" clock={clock} className="parameter-number-glass">
-      <input id={`number-${id}`} className="parameter-number" type="text" role="spinbutton" inputMode="decimal" maxLength={32} aria-valuemin={min} aria-valuemax={max} aria-valuenow={editing&&parsedDraft&& !invalid?parsedDraft.value:value} aria-invalid={invalid||undefined} aria-label={`${label}${chinese?'数值':' value'}`} aria-describedby={`number-hint-${id} number-notice-${id}`} value={editing?draft:format(value)}
+      <input id={`number-${id}`} className="parameter-number" type="text" role="spinbutton" inputMode="decimal" enterKeyHint="done" maxLength={32} aria-valuemin={min} aria-valuemax={max} aria-valuenow={editing&&parsedDraft&& !invalid?parsedDraft.value:value} aria-invalid={invalid||undefined} aria-label={`${label}${chinese?'数值':' value'}`} aria-describedby={`number-hint-${id} number-notice-${id}`} value={editing?draft:format(value)}
         onFocus={()=>{setDraft(format(value));dirty.current=false;setEditing(true);setNotice('');}}
         onChange={event=>{dirty.current=true;setDraft(event.currentTarget.value);setNotice('');}}
         onCompositionStart={()=>{composing.current=true;setCompositionActive(true);}}

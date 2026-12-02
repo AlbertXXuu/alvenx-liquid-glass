@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent} from 'react';
 import {ControlledScene, type ControlledSceneSize} from '../ControlledScene';
 import type {GlassClock} from '../GlassClock';
+import {LiquidControl} from '../LiquidControl';
 import {resolveGlassOptics} from '../opticalSupport';
 import type {ReviewSettings} from '../reviewSettings';
 import {createTextLensTransition, sampleTextLensTransition, type TextLensPose} from './text-lens-motion';
@@ -31,6 +32,7 @@ export type TextLensStudyProps = {
   initialText?: string;
   label: string;
   moveLabel: string;
+  editLabel?: string;
   statusText: (status: 'loading' | 'composing' | 'error') => string;
 };
 
@@ -102,7 +104,7 @@ function poseAt(size: ControlledSceneSize, center: {x: number; y: number}, motio
 }
 
 /** The registered lighting and active native text supply the transmission scene. */
-export function TextLensStudy({clock, settings, reduced, language, refractionEnabled, initialText, label, moveLabel, statusText}: TextLensStudyProps) {
+export function TextLensStudy({clock, settings, reduced, language, refractionEnabled, initialText, label, moveLabel, editLabel, statusText}: TextLensStudyProps) {
   const identifier = `text-lens-${useId().replace(/[^a-z0-9]/gi, '')}`;
   const anchor = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -308,6 +310,9 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
 
   return <ControlledScene className="text-lens-stage" paint={light}>
     <span data-text-lens-stage-anchor ref={anchor} aria-hidden="true"/>
+    {editLabel && <LiquidControl id={`${identifier}-edit`} clock={clock} className="text-lens-edit" onClick={() => input.current?.focus({preventScroll: true})}>
+      <span data-text-lens-edit>{editLabel}</span>
+    </LiquidControl>}
     <input ref={input} className="text-lens-source" data-text-lens-source aria-label={label} aria-describedby={`${identifier}-status`}
       dir="auto" lang={language} placeholder={label} spellCheck={false} {...sampleText.inputProps}
       onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)}/>

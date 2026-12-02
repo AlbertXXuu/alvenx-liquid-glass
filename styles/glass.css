@@ -129,6 +129,13 @@
 .alvenx-design .parameter-number-notice { position:absolute; right:0; top:33px; min-width:210px; text-align:right; white-space:nowrap; font-size:10px; line-height:13px; color:#665F91; pointer-events:none; }
 .alvenx-design .parameter-number-notice:empty { display:none; }
 
+@media(any-pointer:coarse){
+  .alvenx-design .parameter-number-glass{min-height:44px}
+  .alvenx-design .parameter-number-glass>.field-hit{padding-block:0}
+  .alvenx-design .glass-hit .parameter-number{min-height:44px;font-size:16px}
+  .alvenx-design .parameter-number-notice{top:43px}
+}
+
 @media(max-width:800px) {
   .alvenx-design .stage-scroll { position:relative; width:100%; margin-left:0; }
   .alvenx-design .foreground { top:24%; }
