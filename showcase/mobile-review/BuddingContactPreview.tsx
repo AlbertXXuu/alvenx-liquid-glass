@@ -7,9 +7,9 @@ import {studioLightDirection} from '../../src/GlassClock';
 import {createGlassPreview} from '../../src/volume-renderer.js';
 import {contactContains, contactContourPaths, contactNeckWidth, type BuddingContactFrame} from '../../src/budding-contact-geometry';
 import {
-  CONTACT_DEFORMATION, CONTACT_FUSION_MS, CONTACT_RELEASE_MS, CONTACT_REPLAY_MS, CONTACT_SIZES, CONTACT_SIZE_RANGE,
+  CONTACT_DEFORMATIONS, CONTACT_FUSION_MS, CONTACT_RELEASE_MS, CONTACT_REPLAY_MS, CONTACT_SIZES, CONTACT_SIZE_RANGE,
   contactFusionFrame, contactInterpolate, contactMoveFused, contactOpeningFrame, contactPush, contactRestingFrame, contactSettle,
-  type ContactSide, type ContactSizes,
+  type ContactDeformations, type ContactSide, type ContactSizes,
 } from './budding-contact-motion';
 import './budding-contact.css';
 
@@ -49,6 +49,7 @@ const sideLabels = {
   second: 'Move the second glass shape with arrow keys',
   fused: 'Move the fused glass shape with arrow keys',
 };
+const shapeLabels = {first:'First glass shape', second:'Second glass shape', fused:'Fused glass shape'} as const;
 const moveKeys = {
   ArrowLeft: {x: -1, y: 0}, ArrowRight: {x: 1, y: 0},
   ArrowUp: {x: 0, y: -1}, ArrowDown: {x: 0, y: 1},
@@ -67,7 +68,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   }));
   const [sizes, setSizes] = useState<ContactSizes>(CONTACT_SIZES);
   const [fusedSize, setFusedSize] = useState(1);
-  const [deformation, setDeformation] = useState(CONTACT_DEFORMATION);
+  const [deformations, setDeformations] = useState<ContactDeformations>(CONTACT_DEFORMATIONS);
   const [error, setError] = useState(false);
   const [camera, setCamera] = useState({width: 0, height: 0, scale: 0});
   const presentation = useRef(picture);
@@ -85,8 +86,8 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   const render = useRef<(() => void) | null>(null);
   const dirty = useRef(true);
   const time = useRef(0);
-  const options = useRef({settings, reduced, deformation, onPlayingChange});
-  options.current = {settings, reduced, deformation, onPlayingChange};
+  const options = useRef({settings, reduced, deformations, onPlayingChange});
+  options.current = {settings, reduced, deformations, onPlayingChange};
   const id = useId().replace(/[^a-z0-9]/gi, '');
 
   function publish(next: Picture) {
@@ -191,9 +192,13 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   }
 
   function push(base: BuddingContactFrame, side: ContactSide, target: Point) {
-    const {settings, deformation} = options.current;
-    const strength = Math.min(1, deformation * settings.interactionStrength / 2.5);
-    const pressed = contactPush(base, side, target, strength);
+    const {settings, deformations} = options.current;
+    const scale = settings.interactionStrength / 2.5;
+    const scaledDeformations: ContactDeformations = [
+      Math.min(1, deformations[0] * scale),
+      Math.min(1, deformations[1] * scale),
+    ];
+    const pressed = contactPush(base, side, target, scaledDeformations);
     publish({...rear, frame: pressed.frame, overtravel: pressed.overtravel});
     if (pressed.fuse) beginFusion(pressed.frame);
   }
@@ -395,17 +400,18 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       </section>
     </div>
     <div className="budding-contact-controls" data-fused={isFused}>
-      {(isFused ? ['fused'] as const : ['first', 'second'] as const).map(side =>
-        <div key={side} className="budding-contact-size" data-size-slot={side} role="group" lang="en"
-          aria-label={side === 'fused' ? 'Fused glass shape' : side === 'first' ? 'First glass shape' : 'Second glass shape'}>
-          <GlassSlider id={`contact-size-${side}`} clock={clock} label="Size"
-            value={side === 'fused' ? fusedSize : sizes[side === 'first' ? 0 : 1]} {...CONTACT_SIZE_RANGE} precision={2}
+      {(isFused ? ['fused'] as const : ['first', 'second'] as const).map(side => {
+        const index = side === 'first' ? 0 : 1;
+        return <div key={side} className="budding-contact-size" data-size-slot={side} role="group" lang="en"
+          aria-label={shapeLabels[side]}>
+          <GlassSlider id={`contact-size-${side}`} clock={clock} label="Size" ariaLabel={`${shapeLabels[side]} size`}
+            value={side === 'fused' ? fusedSize : sizes[index]} {...CONTACT_SIZE_RANGE} precision={2}
             onChange={value => changeSize(side, value)}/>
-        </div>)}
-      <div className="budding-contact-deformation" lang="en">
-        <GlassSlider id="contact-deformation" clock={clock} label="Deformation" value={deformation}
-          min={0} max={1} step={.05} precision={2} onChange={value => {endGesture(); setDeformation(value);}}/>
-      </div>
+          {side !== 'fused' && <GlassSlider id={`contact-deformation-${side}`} clock={clock} label="Deformation"
+            ariaLabel={`${shapeLabels[side]} deformation`} value={deformations[index]} min={0} max={1} step={.05} precision={2}
+            onChange={value => setDeformations(current => index === 0 ? [value, current[1]] : [current[0], value])}/>}
+        </div>;
+      })}
     </div>
   </div>;
 });

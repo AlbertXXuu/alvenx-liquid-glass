@@ -87,11 +87,12 @@
 }
 
 .budding-contact-size {
+  display: grid;
+  gap: 12px;
   min-width: 0;
 }
 
-.budding-contact-controls[data-fused="true"] .budding-contact-size,
-.budding-contact-deformation {
+.budding-contact-controls[data-fused="true"] .budding-contact-size {
   grid-column: 1 / -1;
   justify-self: center;
   width: min(100%, 310px);
@@ -103,9 +104,15 @@
   gap: 4px;
 }
 
+.budding-contact-controls .parameter-unit:empty {
+  display: none;
+}
+
 @media(max-width: 600px) {
   .budding-contact-controls { width: 100%; }
   .budding-contact-size .parameter-label { padding-inline-start: 2px; }
+  .alvenx-design .budding-contact-size .parameter-number-glass { width: 56px; }
+  .alvenx-design .budding-contact-size .parameter-number-glass > .field-hit { padding-inline: 7px; }
 }
 
 @media(forced-colors: active) {

@@ -239,8 +239,8 @@ export function GlassNumber({id,label,value,min,max,precision,unit,clock,onCommi
 
 /** Pointer input is continuous; configured steps belong only to keyboard input.
  * Deltas preserve the grab point during shell morphs. Release starts a cubic return. */
-export type GlassSliderProps = {id:string;label:string;value:number;min:number;max:number;step:number;unit?:string;precision?:number;clock:PreviewClock;onChange:(value:number)=>void;controlledRefraction?:boolean;locale?:'en'|'zh-CN'};
-export function GlassSlider({ id,label,value,min,max,step,unit='',precision:customPrecision=2,clock,onChange,controlledRefraction=true,locale='en' }: GlassSliderProps) {
+export type GlassSliderProps = {id:string;label:string;ariaLabel?:string;value:number;min:number;max:number;step:number;unit?:string;precision?:number;clock:PreviewClock;onChange:(value:number)=>void;controlledRefraction?:boolean;locale?:'en'|'zh-CN'};
+export function GlassSlider({ id,label,ariaLabel=label,value,min,max,step,unit='',precision:customPrecision=2,clock,onChange,controlledRefraction=true,locale='en' }: GlassSliderProps) {
   if (![min,max,step,value].every(Number.isFinite) || min>=max || step<=0) {
     throw new RangeError('GlassSlider requires finite value/min/max, min < max, and a finite positive keyboard step.');
   }
@@ -304,7 +304,7 @@ export function GlassSlider({ id,label,value,min,max,step,unit='',precision:cust
       <div className="range-thumb-position" style={{left:anchor.left,top:anchor.top}}>
         <LiquidControl id={`${id}-thumb`} kind="thumb" clock={clock} className="range-thumb" interaction={{pressed,focused,hovered:anchor.hovered,position:`${anchor.left}:${anchor.top}`}} onGeometry={anchor.onGeometry}>{null}</LiquidControl>
       </div>
-      <input ref={native} id={`range-${id}`} aria-label={label} aria-valuetext={display} className="glass-range" type="range" min={min} max={max} step="any" value={value}
+      <input ref={native} id={`range-${id}`} aria-label={ariaLabel} aria-valuetext={display} className="glass-range" type="range" min={min} max={max} step="any" value={value}
         onChange={event=>{if(!state.current.drag)queueValue(event.currentTarget.valueAsNumber);}}
         onPointerDown={event=>{
           if(event.button!==0)return;
@@ -343,7 +343,7 @@ export function GlassSlider({ id,label,value,min,max,step,unit='',precision:cust
         }} onKeyUp={()=>setPressed(false)}/>
   </>;
   return <div className="parameter-row">
-    <div className="parameter-label"><label htmlFor={`number-${id}`}>{label}</label><GlassNumber id={id} label={label} value={value} min={min} max={max} precision={precision} unit={unit} clock={clock} onCommit={commitNumber} locale={locale}/></div>
+    <div className="parameter-label"><label htmlFor={`number-${id}`}>{label}</label><GlassNumber id={id} label={ariaLabel} value={value} min={min} max={max} precision={precision} unit={unit} clock={clock} onCommit={commitNumber} locale={locale}/></div>
     <div ref={anchor.rail} className="range-rail" style={anchor.railStyle} data-progress={progress.toFixed(6)} data-overshoot={displayPosition.offset.toFixed(3)} data-end-radius={anchor.radius} data-end-gap={anchor.gap}>
       <GlassRail container={anchor.rail} geometry={anchor.railGeometry} track={anchor.outline} progress={progress} controlledRefraction={controlledRefraction} cutout={anchor.cutout}>{railChildren}</GlassRail>
     </div>

@@ -2,11 +2,12 @@ import type { BuddingContactFrame, BuddingContactLobe } from '../../src/budding-
 
 export type ContactSide = 'first' | 'second';
 export type ContactSizes = readonly [number, number];
+export type ContactDeformations = readonly [number, number];
 type Point = { x: number; y: number };
 
 export const CONTACT_SIZES: ContactSizes = [1, 1];
 export const CONTACT_SIZE_RANGE = { min: .66, max: 1.12, step: .02 };
-export const CONTACT_DEFORMATION = .62;
+export const CONTACT_DEFORMATIONS: ContactDeformations = [.62, .62];
 export const CONTACT_REPLAY_MS = 3000;
 export const CONTACT_FUSION_MS = 640;
 export const CONTACT_RELEASE_MS = 330;
@@ -107,19 +108,22 @@ function squash(lobe: BuddingContactLobe, axis: Point, amount: number) {
 }
 
 /** Input is travel beyond the contact plane, independent of hardware pressure. */
-export function contactPush(frame: BuddingContactFrame, side: ContactSide, target: Point, deformation: number) {
+export function contactPush(frame: BuddingContactFrame, side: ContactSide, target: Point, deformations: ContactDeformations) {
   const moving = frame[side], still = frame[other(side)];
   const intended = centreWithinField(moving, target);
   const axis = direction(still, intended, side);
   const contact = support(moving, axis) + support(still, axis);
   const overtravel = Math.max(0, contact - axis.distance);
   const threshold = clamp(Math.min(moving.rx, moving.ry, still.rx, still.ry) * .34, 27, 51);
-  const compression = 0.2 * ease(overtravel / threshold) * clamp(deformation, 0, 1);
+  const pressure = 0.2 * ease(overtravel / threshold);
+  const movingIndex = side === 'first' ? 0 : 1;
+  const compression = pressure * clamp(deformations[movingIndex], 0, 1);
+  const restingCompression = pressure * .64 * clamp(deformations[1 - movingIndex], 0, 1);
   if (overtravel === 0) {
     return { frame: { ...frame, [side]: intended, join: 0 }, compression, overtravel, threshold, fuse: false };
   }
   const pressedMoving = squash(moving, axis, compression);
-  const pressedStill = squash(still, axis, compression * .64);
+  const pressedStill = squash(still, axis, restingCompression);
   const spacing = support(pressedMoving, axis) + support(pressedStill, axis) + 1.5;
   const placement = placeApart(pressedMoving, pressedStill, axis, spacing);
   // Near a viewport corner there may be no room for this contact axis. Keep

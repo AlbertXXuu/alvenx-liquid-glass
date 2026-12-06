@@ -163,3 +163,5 @@ The optical studies by [Kube](https://kube.io/blog/liquid-glass-css-svg/) and [A
 The accepted homepage entrance is available as [`VolumeBuddingLink`](docs/budding-volume.md), including its server-rendered first frame and reversible toggle. The original `BuddingLink` remains available.
 
 [Functional modules and native browser entry](docs/functional-modules.md)
+
+[Glass separation and fusion](docs/budding-contact.md)
