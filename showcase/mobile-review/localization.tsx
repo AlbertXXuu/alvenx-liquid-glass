@@ -3,7 +3,20 @@ import './localization.css';
 
 export type ShowcaseLanguage = 'en' | 'zh-CN';
 const LANGUAGE_COOKIE = 'alvenx-locale';
-const SHOWCASE_TITLE = { en: 'AlvenX Liquid Glass', 'zh-CN': 'AlvenX 液态玻璃' };
+const SHOWCASE_METADATA = {
+  en: {
+    title: 'AlvenX Liquid Glass',
+    description: 'Interactive glass components, editable text, and the AlvenX design record.',
+    imageAlt: 'A blue-violet glass volume with a round pearl and a joined chamber.',
+    locale: 'en_US',
+  },
+  'zh-CN': {
+    title: 'AlvenX 液态玻璃',
+    description: '玻璃组件交互、原生文本编辑与 AlvenX 设计档案。',
+    imageAlt: '蓝紫色玻璃形体由一颗圆珠和相连的内容舱组成。',
+    locale: 'zh_CN',
+  },
+};
 
 /** English copy is the lookup key, so source copy stays readable at its use site.
  * Language selection belongs to the showcase, independently of material settings.
@@ -218,7 +231,17 @@ export function useShowcaseLanguage() {
   const setLanguage = useCallback((next: ShowcaseLanguage) => changeLanguage(next, true), [changeLanguage]);
   useLayoutEffect(() => {
     document.documentElement.lang = language;
-    document.title = SHOWCASE_TITLE[language];
+    const copy = SHOWCASE_METADATA[language];
+    document.title = copy.title;
+    const metadata = [
+      ['meta[property="og:title"],meta[name="twitter:title"]', copy.title],
+      ['meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]', copy.description],
+      ['meta[property="og:image:alt"],meta[name="twitter:image:alt"]', copy.imageAlt],
+      ['meta[property="og:locale"]', copy.locale],
+    ] as const;
+    for (const [selector, content] of metadata) {
+      document.head.querySelectorAll<HTMLMetaElement>(selector).forEach(meta => { meta.content = content; });
+    }
   }, [language]);
   useEffect(() => {
     mounted.current = true;
