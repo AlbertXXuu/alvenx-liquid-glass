@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {createRoot} from 'react-dom/client';
-import {ControlledScene,GlassPanel,GlassSlider,GlassSwitch,LiquidControl,MenuToggle,PARAMETER_ROWS,VolumeStage,useGlassSettings,balancedOpticsMetrics,type ControlledSceneSize,type VolumeStageHandle,type GlassOpticsMode} from '../../src';
+import {ControlledScene,GlassPanel,GlassSlider,GlassSwitch,LiquidControl,MenuToggle,PARAMETER_ROWS,useGlassSettings,balancedOpticsMetrics,type ControlledSceneSize,type VolumeStageHandle,type GlassOpticsMode} from '../../src';
 import {observeDeviceInput} from './diagnostics';
 import {useShowcaseLanguage,LanguageControl} from './localization';
 import '../../styles/glass.css';
@@ -8,6 +8,7 @@ import '../../assets/fonts.css';
 import './review.css';
 import '../../styles/budding-volume.css';
 import {ShowcaseBudding} from './ShowcaseBudding';
+import {BuddingContactPreview} from './BuddingContactPreview';
 import {TextLensStudy, useStudioLight} from '../../src';
 import '../../styles/text-lens.css';
 import {HeaderNavTransmission} from './HeaderNavTransmission';
@@ -116,9 +117,9 @@ function Showcase(){
     <div className="lab-parameters" id="parameters"><div className="lab-parameters-heading"><LiquidControl id="r3-parameters" clock={clock} className="lab-disclosure" expanded={parameters} onClick={()=>setParameters(!parameters)}>{t('Surface parameters')} <span>{parameters?'−':'+'}</span></LiquidControl><LiquidControl id="r3-reset" clock={clock} className="lab-reset" onClick={controller.reset}>{t('Reset defaults')}</LiquidControl></div>{parameters&&<div className="lab-parameter-grid">{PARAMETER_ROWS.map(row=><GlassSlider key={row.key} id={row.key} label={t(row.label)} locale={language} min={row.min} max={row.max} step={row.step} precision={row.precision} unit={row.unit} value={settings[row.key]} clock={clock} controlledRefraction onChange={value=>updateSettings({[row.key]:value})}/>)}</div>}</div>
    </section>
    <section id="volume" className="lab-section">
-    <div className="lab-section-heading"><h2>{t('Glass volume')}</h2><LiquidControl id="r3-replay" clock={clock} className="lab-replay" disabled={playing||reduced} onClick={()=>stage.current?.replay()}>{t(playing?'Budding…':'Replay slow budding')}</LiquidControl></div>
+    <div className="lab-section-heading"><h2>{t('Glass volume')}</h2><LiquidControl id="r3-replay" clock={clock} className="lab-replay" disabled={playing&&!reduced} onClick={()=>stage.current?.replay()}>{reduced?(language==='zh-CN'?'重置形体':'Reset shapes'):t(playing?'Budding…':'Replay slow budding')}</LiquidControl></div>
     <div className="lab-material-workbench"><div className="lab-material-preview">
-    <VolumeStage ref={stage} clock={clock} settings={settings} responsive studioMotion foregroundAnchor="chamber" autoPlay onPlayingChange={setPlaying} ariaLabel={t('Touch the pearl form; swipe its surrounding background to scroll')} fallbackLabel={t('Static pearl fallback · WebGL unavailable')}><div className="lab-volume-copy"><h3>{t('Interactive preview')}</h3></div></VolumeStage></div>
+    <BuddingContactPreview ref={stage} clock={clock} settings={settings} reduced={reduced} onPlayingChange={setPlaying} ariaLabel={t('Touch the pearl form; swipe its surrounding background to scroll')} fallbackLabel={language==='zh-CN'?'简化玻璃 · WebGL 不可用':'Simplified glass · WebGL unavailable'}><div className="lab-volume-copy"><h3>{t('Interactive preview')}</h3></div></BuddingContactPreview></div>
     <div className="lab-volume-footer"><div className="lab-switches"><GlassSwitch id="r3-ambient" label={t('Background motion')} checked={settings.ambient} clock={clock} controlledRefraction onChange={ambient=>updateSettings({ambient})}/><GlassSwitch id="r3-reduced" label={t('Reduced motion')} checked={reduced} disabled={systemReduced} disabledLabel={t('System')} clock={clock} controlledRefraction onChange={reducedMotion=>updateSettings({reducedMotion})}/></div></div>
     <div className="lab-pearl-example"><p>{t('Try the glass')}</p><ShowcaseBudding id="showcase-living-pearl" clock={clock} ambient={settings.ambient} href="#refraction" destinationText={t('explore me!')} toggleLabel={t('Toggle explore link')}/></div>
     </div>

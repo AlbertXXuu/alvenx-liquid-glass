@@ -1,0 +1,113 @@
+.lab .budding-contact-viewport {
+  min-height: 200px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.budding-contact-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.budding-contact-hits {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1000px;
+  height: 560px;
+  pointer-events: none;
+}
+
+.budding-contact-hit {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.budding-contact-viewport[data-contact-dragging="true"] .budding-contact-hit {
+  cursor: grabbing;
+}
+
+.budding-contact-focus {
+  visibility: hidden;
+  fill: none;
+  stroke: #3357ad;
+  stroke-width: 2.5px;
+}
+
+.budding-contact-viewport:has([data-contact-target="first"]:focus-visible) [data-contact-focus="first"],
+.budding-contact-viewport:has([data-contact-target="second"]:focus-visible) [data-contact-focus="second"],
+.budding-contact-viewport:has([data-contact-target="fused"]:focus-visible) [data-contact-focus="fused"] {
+  visibility: visible;
+}
+
+.budding-contact-copy {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--ax-content, #293451);
+  text-align: center;
+  pointer-events: none;
+}
+
+.budding-contact-copy h3 {
+  margin: 0;
+  font-size: clamp(12px, 2.5vw, 30px);
+  line-height: 1.15;
+  text-wrap: balance;
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+
+.budding-contact-fallback {
+  position: absolute;
+  bottom: 6px;
+  left: 14px;
+  margin: 0;
+  color: var(--ax-label);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.budding-contact-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px clamp(10px, 5vw, 80px);
+  width: min(90%, 790px);
+  margin: 14px auto 0;
+}
+
+.budding-contact-size {
+  min-width: 0;
+}
+
+.budding-contact-controls[data-fused="true"] .budding-contact-size,
+.budding-contact-deformation {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 310px);
+}
+
+.budding-contact-controls .parameter-label {
+  min-height: 40px;
+  padding-bottom: 3px;
+  gap: 4px;
+}
+
+@media(max-width: 600px) {
+  .budding-contact-controls { width: 100%; }
+  .budding-contact-size .parameter-label { padding-inline-start: 2px; }
+}
+
+@media(forced-colors: active) {
+  .budding-contact-focus { stroke: Highlight; }
+}

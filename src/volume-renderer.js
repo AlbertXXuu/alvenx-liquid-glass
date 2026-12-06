@@ -21,6 +21,60 @@ attribute vec2 a_position;
 void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
 `;
 
+// Specialize the geometry while compiling the accepted shader unchanged for its existing callers.
+function contactFragment() {
+  const start = FRAGMENT.indexOf('vec2 childCentre() {');
+  const end = FRAGMENT.indexOf('// A C2 blend', start);
+  return FRAGMENT.slice(0, start) + `
+uniform vec4 u_contact_first;
+uniform vec4 u_contact_second;
+uniform vec2 u_contact_exponents;
+uniform float u_contact_join;
+
+float parentDistance(vec2 p) {
+  return chamberDistance(p - u_contact_first.xy, u_contact_first.zw, u_contact_exponents.x);
+}
+
+float childDistance(vec2 p) {
+  return chamberDistance(p - u_contact_second.xy, u_contact_second.zw, u_contact_exponents.y);
+}
+
+float contactMinimum(float a, float b) {
+  if (u_contact_join <= 0.0) return min(a, b);
+  float h = clamp(0.5 + 0.5 * (b - a) / u_contact_join, 0.0, 1.0);
+  return mix(b, a, h) - u_contact_join * h * (1.0 - h);
+}
+
+float sceneDistance(vec2 p) {
+  return contactMinimum(parentDistance(p), childDistance(p));
+}
+
+float lobePotential(vec2 p, vec4 lobe, float exponent) {
+  vec2 powers = pow(abs(p - lobe.xy) / lobe.zw, vec2(exponent));
+  return min(lobe.z, lobe.w) / exponent * (1.0 - powers.x - powers.y);
+}
+
+float interiorPotential(vec2 p) {
+  float parent = lobePotential(p, u_contact_first, u_contact_exponents.x);
+  float child = lobePotential(p, u_contact_second, u_contact_exponents.y);
+  return -contactMinimum(-parent, -child);
+}
+
+` + FRAGMENT.slice(end);
+}
+
+/** @typedef {import('./budding-contact-geometry.js').BuddingContactFrame} BuddingContactFrame */
+/** @typedef {{[K in keyof typeof DEFAULTS]?: K extends 'edge' ? 'balanced' | 'pearl' | 'strong' :
+ * (typeof DEFAULTS)[K] extends number ? number : boolean} & {contact?: BuddingContactFrame | null}} VolumeRenderOptions */
+
+/** @param {BuddingContactFrame | null | undefined} frame */
+function validContact(frame) {
+  if (!frame || !Number.isFinite(frame.join) || frame.join < 0) return false;
+  return [frame.first, frame.second].every(lobe => lobe &&
+    [lobe.x, lobe.y, lobe.rx, lobe.ry, lobe.exponent].every(Number.isFinite) &&
+    lobe.rx > 0 && lobe.ry > 0 && lobe.exponent > 1);
+}
+
 export const FRAGMENT = `
 precision highp float;
 uniform vec2 u_resolution;
@@ -373,7 +427,7 @@ function bounded(value, fallback, min, max) {
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {VolumeShaderVariant} [variant]
- * @returns {{render(options?: Partial<typeof DEFAULTS>, budget?: {maxPixels?: number, maxDpr?: number}): void, destroy(): void}}
+ * @returns {{render(options?: VolumeRenderOptions, budget?: {maxPixels?: number, maxDpr?: number}): void, destroy(): void}}
  * render() is synchronous and draws one frame. The caller owns animation.
  * time is elapsed seconds (initially 0); pause it outside to freeze the field.
  * studioMotion opts into a 40-second colour-field rotation; it owns no clock.
@@ -384,11 +438,15 @@ function bounded(value, fallback, min, max) {
  */
 export function createGlassPreview(canvas, variant) {
   let options = { ...DEFAULTS };
+  let contact = null;
   let gl = null;
   let program = null;
+  let contactProgram = null;
   let buffer = null;
   let shaders = [];
   let locations = {};
+  let contactLocations = null;
+  let contactError = null;
   let destroyed = false;
   let lost = false;
   let maxDimension = 16_384;
@@ -397,9 +455,13 @@ export function createGlassPreview(canvas, variant) {
     if (!gl) return;
     if (buffer) gl.deleteBuffer(buffer);
     if (program) gl.deleteProgram(program);
+    if (contactProgram) gl.deleteProgram(contactProgram);
     shaders.forEach(shader => gl.deleteShader(shader));
     buffer = null;
     program = null;
+    contactProgram = null;
+    contactLocations = null;
+    contactError = null;
     shaders = [];
   }
 
@@ -413,6 +475,32 @@ export function createGlassPreview(canvas, variant) {
       throw new Error(gl.getShaderInfoLog(shader) || 'Glass preview shader compilation failed.');
     }
     return shader;
+  }
+
+  function locate(linked, extraUniforms) {
+    const result = Object.fromEntries([
+      'resolution', 'light', 'curvature', 'growth', 'edge', 'flat', 'grid', 'time',
+      'studio_motion', 'studio_rotation',
+      'parent_stretch', 'child_stretch', 'deform_point', 'deform_amount',
+      'specular_opacity', 'specular_saturation', 'refraction_level',
+      'blur_level', 'progressive_blur', 'glass_opacity',
+      ...extraUniforms,
+    ].map(name => [name, gl.getUniformLocation(linked, `u_${name}`)]));
+    result.position = gl.getAttribLocation(linked, 'a_position');
+    return result;
+  }
+
+  function prepareContactProgram() {
+    if (contactProgram) return;
+    contactProgram = gl.createProgram();
+    if (!contactProgram) throw new Error('Unable to allocate the contact shader program.');
+    gl.attachShader(contactProgram, shaders[0]);
+    gl.attachShader(contactProgram, compile(gl.FRAGMENT_SHADER, contactFragment()));
+    gl.linkProgram(contactProgram);
+    if (!gl.getProgramParameter(contactProgram, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(contactProgram) || 'Contact shader linking failed.');
+    }
+    contactLocations = locate(contactProgram, ['contact_first', 'contact_second', 'contact_exponents', 'contact_join']);
   }
 
   function initialize() {
@@ -437,15 +525,7 @@ export function createGlassPreview(canvas, variant) {
       if (!buffer) throw new Error('Unable to allocate the WebGL drawing buffer.');
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      locations = Object.fromEntries([
-        'resolution', 'light', 'curvature', 'growth', 'edge', 'flat', 'grid', 'time',
-        'studio_motion', 'studio_rotation',
-        'parent_stretch', 'child_stretch', 'deform_point', 'deform_amount',
-        'specular_opacity', 'specular_saturation', 'refraction_level',
-        'blur_level', 'progressive_blur', 'glass_opacity',
-        ...(variant?.uniforms ?? []),
-      ].map(name => [name, gl.getUniformLocation(program, `u_${name}`)]));
-      locations.position = gl.getAttribLocation(program, 'a_position');
+      locations = locate(program, variant?.uniforms ?? []);
       delete canvas.dataset.error;
       canvas.dataset.renderer = 'webgl-2.5d';
     } catch (error) {
@@ -456,6 +536,7 @@ export function createGlassPreview(canvas, variant) {
 
   function render(next = {}, budget = {}) {
     if (destroyed) return;
+    if ('contact' in next) contact = validContact(next.contact) ? next.contact : null;
     const merged = { ...options, ...next };
     options = {
       edge: ['balanced', 'pearl', 'strong'].includes(merged.edge) ? merged.edge : 'balanced',
@@ -485,6 +566,23 @@ export function createGlassPreview(canvas, variant) {
       glassOpacity: bounded(merged.glassOpacity, DEFAULTS.glassOpacity, 0, 1),
     };
     if (!program || lost) return;
+    const useContact = !!contact && !variant;
+    if (useContact) {
+      if (contactError) {
+        canvas.dataset.error = contactError;
+        return;
+      }
+      try {
+        prepareContactProgram();
+      } catch (error) {
+        contactError = error instanceof Error ? error.message : String(error);
+        canvas.dataset.error = contactError;
+        return;
+      }
+      if (!contactLocations) return;
+    } else if (contactError && canvas.dataset.error === contactError) {
+      delete canvas.dataset.error;
+    }
     const rect = canvas.getBoundingClientRect();
     const raster = volumeRasterSize(rect.width, rect.height, {
       ...budget, dpr: globalThis.devicePixelRatio || 1,
@@ -497,33 +595,41 @@ export function createGlassPreview(canvas, variant) {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     gl.viewport(0, 0, width, height);
-    gl.useProgram(program);
+    gl.useProgram(useContact ? contactProgram : program);
+    const active = useContact ? contactLocations : locations;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.enableVertexAttribArray(locations.position);
-    gl.vertexAttribPointer(locations.position, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(locations.resolution, width, height);
-    gl.uniform2f(locations.light, options.lightX, options.lightY);
-    gl.uniform2f(locations.parent_stretch, options.parentX, options.parentY);
-    gl.uniform2f(locations.child_stretch, options.childX, options.childY);
-    gl.uniform2f(locations.deform_point, options.deformX, options.deformY);
-    gl.uniform2f(locations.deform_amount, options.deformDX, options.deformDY);
-    gl.uniform1f(locations.curvature, options.curvature);
-    gl.uniform1f(locations.growth, options.growth);
-    gl.uniform1f(locations.edge, { balanced: 0, pearl: 1, strong: 2 }[options.edge]);
-    gl.uniform1f(locations.flat, options.flat ? 1 : 0);
-    gl.uniform1f(locations.grid, options.showGrid ? 1 : 0);
-    gl.uniform1f(locations.time, options.time);
-    gl.uniform1f(locations.studio_motion, options.studioMotion ? 1 : 0);
+    gl.enableVertexAttribArray(active.position);
+    gl.vertexAttribPointer(active.position, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(active.resolution, width, height);
+    gl.uniform2f(active.light, options.lightX, options.lightY);
+    gl.uniform2f(active.parent_stretch, options.parentX, options.parentY);
+    gl.uniform2f(active.child_stretch, options.childX, options.childY);
+    gl.uniform2f(active.deform_point, options.deformX, options.deformY);
+    gl.uniform2f(active.deform_amount, options.deformDX, options.deformDY);
+    gl.uniform1f(active.curvature, options.curvature);
+    gl.uniform1f(active.growth, options.growth);
+    gl.uniform1f(active.edge, { balanced: 0, pearl: 1, strong: 2 }[options.edge]);
+    gl.uniform1f(active.flat, options.flat ? 1 : 0);
+    gl.uniform1f(active.grid, options.showGrid ? 1 : 0);
+    gl.uniform1f(active.time, options.time);
+    gl.uniform1f(active.studio_motion, options.studioMotion ? 1 : 0);
     const studioAngle = options.time * (Math.PI * 2 / 40);
-    gl.uniform2f(locations.studio_rotation, Math.cos(studioAngle), Math.sin(studioAngle));
-    gl.uniform1f(locations.specular_opacity, options.specularOpacity);
-    gl.uniform1f(locations.specular_saturation, options.specularSaturation);
-    gl.uniform1f(locations.refraction_level, options.refractionLevel);
+    gl.uniform2f(active.studio_rotation, Math.cos(studioAngle), Math.sin(studioAngle));
+    gl.uniform1f(active.specular_opacity, options.specularOpacity);
+    gl.uniform1f(active.specular_saturation, options.specularSaturation);
+    gl.uniform1f(active.refraction_level, options.refractionLevel);
     const logicalPerCssPixel = raster.scale / Math.min(width / 1000, height / 560);
-    gl.uniform1f(locations.blur_level, options.blurLevel * logicalPerCssPixel);
-    gl.uniform1f(locations.progressive_blur, options.progressiveBlur * logicalPerCssPixel);
-    gl.uniform1f(locations.glass_opacity, options.glassOpacity);
-    variant?.writeUniforms(gl, locations, next);
+    gl.uniform1f(active.blur_level, options.blurLevel * logicalPerCssPixel);
+    gl.uniform1f(active.progressive_blur, options.progressiveBlur * logicalPerCssPixel);
+    gl.uniform1f(active.glass_opacity, options.glassOpacity);
+    if (useContact) {
+      const { first, second, join } = contact;
+      gl.uniform4f(active.contact_first, first.x, first.y, first.rx, first.ry);
+      gl.uniform4f(active.contact_second, second.x, second.y, second.rx, second.ry);
+      gl.uniform2f(active.contact_exponents, first.exponent, second.exponent);
+      gl.uniform1f(active.contact_join, join);
+    }
+    variant?.writeUniforms(gl, active, next);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.dataset.renderPixels = String(width * height);
     canvas.dataset.pixelBudget = String(raster.maxPixels);
