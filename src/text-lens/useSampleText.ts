@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState, type ChangeEvent, type CompositionEvent} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent} from 'react';
 
 export const SAMPLE_TEXT_LIMIT = 18;
 export const SAMPLE_TEXT_FAMILY = '"Instrument Sans", MiSans, sans-serif';
@@ -53,11 +53,12 @@ export async function prepareSampleText(text:string) {
 }
 
 /** Keep native editing immediate; publish one font-ready, committed SVG value. */
-export function useSampleText(initial='Clarity') {
+export function useSampleText(initial='Clarity', translateDefault=false) {
  const [draft, setDraft] = useState(()=>limitText(initial));
  const [value, setValue] = useState(()=>limitText(initial));
  const [status, setStatus] = useState<SampleTextStatus>('ready');
  const committed = useRef(value), composing = useRef(false), sequence = useRef(0), mounted = useRef(true);
+ const original = useRef(initial), edited = useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;sequence.current++;};},[]);
 
  const publish = useCallback((text:string)=>{
@@ -81,7 +82,16 @@ export function useSampleText(initial='Clarity') {
   });
  },[]);
 
+ useLayoutEffect(()=>{
+  if(!translateDefault || edited.current || original.current===initial) return;
+  original.current=initial;
+  const next=limitText(initial);
+  setDraft(next);
+  publish(next);
+ },[initial,publish,translateDefault]);
+
  const onChange = useCallback((event:ChangeEvent<HTMLInputElement>)=>{
+  edited.current=true;
   const text = event.currentTarget.value;
   if(composing.current || (event.nativeEvent as InputEvent).isComposing) {
    sequence.current++;
@@ -94,6 +104,7 @@ export function useSampleText(initial='Clarity') {
   publish(next);
  },[publish]);
  const onCompositionStart = useCallback(()=>{
+  edited.current=true;
   composing.current=true;
   sequence.current++;
   setStatus('composing');

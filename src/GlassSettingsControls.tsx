@@ -351,8 +351,8 @@ export function GlassSlider({ id,label,value,min,max,step,unit='',precision:cust
 }
 
 /** The legal value is discrete; display position and elastic overscroll are not. */
-export type GlassSwitchProps = {id:string;label:string;checked:boolean;clock:PreviewClock;onChange:(checked:boolean)=>void;disabled?:boolean;controlledRefraction?:boolean};
-export function GlassSwitch({id,label,checked,clock,onChange,disabled=false,controlledRefraction=true}:GlassSwitchProps) {
+export type GlassSwitchProps = {id:string;label:string;checked:boolean;clock:PreviewClock;onChange:(checked:boolean)=>void;disabled?:boolean;disabledLabel?:string;controlledRefraction?:boolean};
+export function GlassSwitch({id,label,checked,clock,onChange,disabled=false,disabledLabel='System',controlledRefraction=true}:GlassSwitchProps) {
   const [pressed,setPressed]=useState(false),[focused,setFocused]=useState(false),[display,setDisplay]=useState({position:checked?1:0,offset:0});
   const anchor=useLensAnchor(63.36,42.24,display.position,display.offset);
   const native=useRef<HTMLButtonElement>(null);
@@ -400,7 +400,7 @@ export function GlassSwitch({id,label,checked,clock,onChange,disabled=false,cont
     <div ref={anchor.track} className="switch-track" style={{left:anchor.trackInset,right:anchor.trackInset}} aria-hidden="true"/>
     <div className="switch-thumb-position" style={{left:anchor.left,top:anchor.top}}><LiquidControl id={`${id}-thumb`} kind="thumb" clock={clock} className="switch-thumb" disabled={disabled} interaction={{pressed,focused,hovered:!disabled&&anchor.hovered,position:`${anchor.left}:${anchor.top}`}} onGeometry={anchor.onGeometry}>{null}</LiquidControl></div>
   </>;
-  return <div className="switch-control"><span>{label}{disabled&&<small> · System</small>}</span><div className="switch-body" data-position={display.position.toFixed(6)} data-overshoot={display.offset.toFixed(3)} data-end-radius={anchor.radius} data-end-gap={anchor.gap}>
+  return <div className="switch-control"><span>{label}{disabled&&<small> · {disabledLabel}</small>}</span><div className="switch-body" data-position={display.position.toFixed(6)} data-overshoot={display.offset.toFixed(3)} data-end-radius={anchor.radius} data-end-gap={anchor.gap}>
     <div ref={anchor.rail} className="switch-visual" style={anchor.railStyle}><GlassRail container={anchor.rail} geometry={anchor.railGeometry} track={anchor.outline} progress={display.position} fillOpacity={checked?1:.78} controlledRefraction={controlledRefraction} cutout={anchor.cutout}>{railChildren}</GlassRail></div>
     <button ref={native} type="button" className="switch-native" role="switch" aria-label={label} aria-checked={checked} disabled={disabled}
       onPointerDown={e=>{

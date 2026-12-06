@@ -1,0 +1,69 @@
+# AlvenX Liquid Glass design record
+
+[Interactive showcase](https://alvenx.com/ui/) · [Source repository](https://github.com/AlbertXXuu/alvenx-liquid-glass) · [Design language in Simplified Chinese](design-language.md) · [Integration guide in Simplified Chinese](integration.md)
+
+[Contour source](../src/geometry.ts) · [Transmission source](../src/lensTransmission.ts) · [Volume renderer](../src/volume-renderer.js) · [Design tokens](../tokens.json) · [Reproduction evidence](reviews/2026-11-25/asset-record/README.md)
+
+AlvenX UIUX builds reusable web components from the brand's blue, indigo and violet palette and its volumetric glass material. Glass marks interactive areas and communicates input feedback and active states. The showcase tests these rules with native text, buttons, sliders, switches and a continuous pearl form. Component source, visual samples, browser checks and release receipts have separate version identities. The rules apply to the design kit and its documented integrations. Each host records its implementation and verification against its own entry point and version.
+
+**Keywords** — AlvenX, Liquid Glass, blue/indigo/violet, cubic Bézier, periodic cubic B-spline, native text, image-space refraction, bilinear sampling, progressive blur, pearlescent volume, budding, reduced motion.
+
+## Forms and use
+
+| Form | What to inspect |
+| --- | --- |
+| Free lens | Native text in “Release checklist” sits beneath a short, full curved lens. The lens remains horizontal through hover, press, drag and release. Glyphs shift locally while the surrounding layout stays in place. Set refraction to zero for a comparison. |
+| Small glass controls | Buttons, switches and slider thumbs share the same full, curved family. The visible rim, clipping and highlight align. Hover acts on a fixed target, and dragging uses a stable reference range. Wide fields and the header have room for their content and use straight sides with smoothly changing corner curvature. |
+| Layout and text | Alignment, spacing and necessary dividers organise content. English uses Instrument Sans, and Chinese uses MiSans. The measured header boxes and hit targets stay in place. The header uses the approved wordmark, navigation reveals glass on hover, and keyboard focus is visible. |
+| Body, neck and chamber | The continuous pearl shows the outcome through a bulge, the extension of a short neck and the opening of its right chamber. Pearlescence, highlights and contact shadow show depth. “Interactive preview” is centred across the visible projection of the chamber, about 38.2% of the way down from its upper edge. |
+
+The main brand colours are blue `#2563EB`, indigo `#4F46E5` and violet `#7C3AED`, supported by light blue and blue-grey and violet-grey lighting. Colour values, panel defaults and state rules come from the kit's `tokens.json`, brand assets and design specification. The showcase opens in English by default. Selecting Chinese keeps the layout and material settings. [Form, colour and typography in Simplified Chinese](design-language.md) · [Navigation and return to top](navigation.md) · [Homepage pearl integration](budding-volume.md)
+
+## Rendering and interaction
+
+**Spatial curves.** In `src/geometry.ts`, `contourShape` and `shellPath` express a periodic cubic B-spline as adjacent SVG `C` segments. The free lens uses 32 segments with continuous first and second derivatives at the joins. A segment has endpoints `P₀`, `P₃` and handles `P₁`, `P₂`. Its endpoint tangents are `3(P₁ − P₀)` and `3(P₃ − P₂)`. For wide forms, `cubicFramePath` provides straight edges and two cubic segments per corner, with curvature returning to zero at each straight join. Sampling, outlines and rim light use the same visible geometry. Separate, stable hover and drag references prevent a moving boundary from repeatedly triggering pointer entry and exit. In baseline B, the unrounded lens geometry and the track caps determine the local osculating-circle relationships at the slider and switch ends. [Spatial curves and B endpoints in Simplified Chinese](design-language.md) · [SVG 2 cubic path commands](https://www.w3.org/TR/SVG2/paths.html#PathDataCubicBezierCommands)
+
+**Timing curves.** Hover, press, release and keyboard motion use cubic segments. During a drag, the current pointer directly updates position. On release, the current state becomes `P₀`. The bounded velocity `v₀` and duration `T` give `P₁ = P₀ + v₀T/3`. Setting `P₂ = P₃` makes the terminal velocity zero. Re-grabbing continues from the current frame. Reduced motion stops decorative changes while preserving drag, keyboard controls and results. “Background motion” and page visibility govern the shared light phase. The pearl's first entrance uses about 3000 ms of actual visible time. Reduced motion shows the complete form immediately. [Lens spatial and timing curves in Simplified Chinese](text-lens.md#空间轮廓和时间过渡) · [First-entrance design record](releases/1.3.2/README.md) · [CSS Easing](https://www.w3.org/TR/css-easing-1/#cubic-bezier-easing-functions)
+
+**Registration and transmission.** `ControlledScene` registers an environment field or track. The free lens takes content, glyph position, font, letter spacing and scroll position from an actual input and registers them to the matching Canvas light field. In `src/lensTransmission.ts`, normalised coordinate `n` gives depth `d = max(0, 1 − dot(n, n))`. Multiplying `n` by `d²(3 − 2d)` and the per-axis gains gives the sampling displacement. This is an image-space approximation. WebGL uses floating-point positions and `LINEAR` bilinear reads of neighbouring texels. It targets twice the device pixel ratio within texture-size, pixel and cache budgets. Translucent tracks and glyphs preserve alpha. The result sits inside the contour and the browser continues to draw outside it. Focused editing, selection and IME composition retain their native rendering and semantics. When a registered source and the required capability are available, the corresponding optical path is used. Detection selects an available fallback material on more limited graphics devices. [Text transmission at low pixel densities in Simplified Chinese](text-lens.md#文字透射与低密度字边) · [Registered sources and B optics](balanced-optics.md) · [Browser compatibility](compatibility.md) · [Khronos WebGL 1.0](https://registry.khronos.org/webgl/specs/latest/1.0/)
+
+**Blur and controls.** One `useGlassSettings` instance connects seven parameters and two switches to the showcase, sliders, numeric inputs and native switches. `Refraction level` ranges from 0 to 3, with zero displacement at 0. `Blur level` changes the entire transmission. `Progressive blur` increases blur toward the edge by normalised radius. Both blur controls range from 0 to 6 px. Their upper ranges use a bounded cache and Gaussian prefiltering to widen the sampling support. Compact labels use a smaller mapping to preserve strokes. Background opacity starts and resets at 0.3. Direct numeric input is clamped and normalised on commit. Cancelling restores the last committed value, preserving native selection and IME. [Parameters and keyboard behaviour in Simplified Chinese](design-language.md#七参数与两个开关) · [Runtime and budgets in Simplified Chinese](runtime-quality.md)
+
+**Pearl volume and reflection.** The large form uses a shared analytical coverage shape for the body, short membrane neck and content chamber. Its WebGL renderer combines analytical height, normals, approximate environment sampling and shadow into one volume. Small controls use a browser-provided or registered local backdrop. `GlassClock` supplies the shared light direction to the showcase, with reflection strength following each pearl, lens or control's shape and material. These are real-time approximations for interaction. Apple's WWDC design session informs material hierarchy. Wyman describes image-space refraction. Walter and co-authors explain how surface reflection, roughness and transmission relate. [Apple WWDC25](https://developer.apple.com/videos/play/wwdc2025/219/) · [Wyman, SIGGRAPH 2005](https://cwyman.org/papers/sig05_approxISRefr.pdf) · [Walter et al., EGSR 2007](https://www.cs.cornell.edu/~srm/publications/EGSR07-btdf.html) · [Attribution and licensing in Simplified Chinese](attribution.md)
+
+## Design decisions and evidence
+
+| Stage | Decision and verification |
+| --- | --- |
+| 2026-10-16 · Material v6 | The approved baseline fixed the blue-violet material, pearlescent volume, curved controls and B endpoint relationships. Original source, evidence and a SHA-256 manifest are preserved. [Baseline](baseline/v6/BASELINE-README.md) · [Source manifest](baseline/v6/SOURCE-MANIFEST-v6.json) |
+| 2026-10-19 · Responsive review | The review rejected vertical R1. R2 kept the horizontal form. R3 verified the narrow-screen entry, explicit scene registration and native input. Each stage has its own publication and acceptance status. [Bilingual review record](reviews/2026-10-19/README.md) |
+| 2026-10-19 to 10-29 · Homepage budding | The entrance moved from a single growing glass surface in `BuddingLink` to independently draggable lobes in `VolumeBuddingLink`. The archive records native navigation, first frame, keyboard, common viewports and live asset receipts. [1.3.0](releases/1.3.0/README.md) · [1.4.0 publication record](releases/1.4.0/publication.md) · [1.4.3](releases/1.4.3/README.md) |
+| 2026-10-29 · Showcase text reveal | The historical version revealed three lines as budding ended. The current example keeps a short interactive title positioned on the right chamber's projection. The records identify the evidence for each version. [29 October presentation record](reviews/2026-10-29/copy-reveal/README.md) · [Current text and ambient lighting in Simplified Chinese](text-lens.md#环境光与控制) |
+| 2026-10-31 · Registered B optics | The selected B path registers Canvas explicitly and preserves native control semantics, visibility scheduling and native or flat fallback. The historical matrix covers browser engines, settings, injected failures and independent installs. [Stability record](reviews/2026-10-31/b-stability/README.md) · [Measured results](reviews/2026-10-31/b-stability/results.json) |
+| 2026-11-25 · Text-lens research | The finite-slit study compared light intensity using single-slit `sinc²`. A zero-gap two-piece sample used colour from the same environmental source for its contact highlight. After user screenshots showed the contact line and angled edges, the showcase moved to one horizontal curved surface with bilinear text sampling. The earlier two-piece results document those prototypes. [Physical conditions for the single-slit equation](https://openstax.org/books/university-physics-volume-3/pages/4-2-intensity-in-single-slit-diffraction) · [Current rendering and checks in Simplified Chinese](text-lens.md) |
+
+## Build and verify
+
+Choose a commit or tag from the source repository. At the design-kit root, use the lockfile and a supported Node version (20.19 or later). The development entry is `http://127.0.0.1:5174/`, with the text lens at `#refraction`. Run the following commands for a full check.
+
+```sh
+npm ci
+npm run check
+npm run build
+npm run test:contract
+npm run test:runtime
+node scripts/test-text-lens-motion.mjs
+node scripts/verify-kit.mjs --baseline-only
+npm run dev
+```
+
+| Check | Entry point and pass conditions |
+| --- | --- |
+| Contours, timing and controls | At the showcase, check rest, hover, press, dragging to the edge, release, re-grab during return, keyboard focus and reduced motion. The lens stays horizontal, with the hit area, highlight and sampling following the same curve. The track stays fixed. Keyboard changes on the switch and slider update their native state. |
+| Optics and text | At both desktop and narrow widths, test 1× and 2×. Compare text inside and outside the lens in the same frame, zero refraction, each blur control independently, lighting and fallback. Test native selection, Chinese IME and resuming editing. Use `scripts/text-lens-raster-qa.cjs` as a Playwright CLI `run-code --filename` callback. Compare the native and flat compatibility paths via `?optics=native` and `?optics=flat`. |
+| Navigation and entrance | Check for horizontal overflow after resizing. Click the wordmark and activate it with Enter and Space to return to the top while preserving the URL, history and interface state. Test navigation focus, resuming from hidden state and pearl playback on first visible entry. See `scripts/text-lens-header-qa.cjs`, `scripts/entry-autoplay-qa.cjs` and the navigation specification. |
+| Package and public entry | Run `npm run pack:kit` and `npm run test:install` to check an independent installation. `dist/` contains the library. Mount the full `site-dist/` preview at `/ui/` with the trailing slash and `base: './'`. Fetch the public HTML and the JS, CSS and fonts loaded by the browser, verify asset identities and exercise the public entry. |
+
+Run the text-lens script in an isolated replay directory. Under the same parent, create `tmp/replay/` and `audits/text-lens-raster-20261125/`. From `tmp/replay/`, open the showcase with `playwright-cli -s=alvenx-ui open http://127.0.0.1:5174/`, then run `playwright-cli -s=alvenx-ui run-code --filename=<absolute-script-path>`. The callback returns browser results and writes screenshots to the `audits/` subdirectory above.
+
+Record the browser and version, viewport, DPR, asset identities and actual state. Desktop emulation covers the recorded conditions. Physical iOS, physical touch and system IME require checks in their respective environments. Public source and design remain rights reserved. Instrument Sans, MiSans and other dependencies keep their respective licences. [Delivery checklist in Simplified Chinese](baseline-and-checklist.md) · [Compatibility boundaries](compatibility.md) · [Assets and licences in Simplified Chinese](attribution.md)

@@ -120,7 +120,7 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
   const hovering = useRef(false);
   const latest = useRef({settings, reduced});
   latest.current = {settings, reduced};
-  const sampleText = useSampleText(initialText ?? (language === 'zh-CN' ? '发布检查单' : 'Release checklist'));
+  const sampleText = useSampleText(initialText ?? (language === 'zh-CN' ? '发布检查单' : 'Release checklist'), initialText === undefined);
 
   const commit = useCallback((pose: TextLensPose, motion: Motion, time: number) => {
     const next = {pose, motion, time};
@@ -357,7 +357,8 @@ export function TextLensStudy({clock, settings, reduced, language, refractionEna
       <TextLensTransmission anchor={anchor} input={input} environment={environment?.bitmap}
         text={sampleText.draft || label} fontReady={sampleText.status === 'ready'}
         editing={inputFocused || sampleText.status === 'composing'}
-        preferLinear={refractionEnabled && clock.optics === 'auto' && mode === 'svg'}
+        // This lens samples a registered WebGL scene, independently of SVG backdrop support.
+        preferLinear={refractionEnabled && clock.optics === 'auto'}
         fallback={refractionEnabled ? fallback : 'flat'} backdrop={refractionEnabled ? backdrop : 'none'}
         clip={`url(#${identifier}-clip)`} frame={{...pose, angle: 0, strength: scale,
           blurLevel: settings.blurLevel, progressiveBlur: settings.progressiveBlur}}/>

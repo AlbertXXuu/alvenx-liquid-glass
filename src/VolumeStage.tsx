@@ -15,6 +15,7 @@ export type VolumeStageProps = {
   children?: ReactNode;
   className?: string;
   ariaLabel?: string;
+  fallbackLabel?: string;
   onPlayingChange?: (playing: boolean) => void;
   /** Play slow budding once on the first visible, foreground entry. The
    * automatic introduction pauses offscreen; manual replay is unchanged.
@@ -37,7 +38,7 @@ export type VolumeStageProps = {
  * Local controls use their own actual CSS backdrop optics. The caller owns
  * the shared clock, settings, and foreground content. */
 export const VolumeStage = forwardRef<VolumeStageHandle, VolumeStageProps>(function VolumeStage(
-  { clock, settings, children, className = '', ariaLabel = 'AlvenX volume stage', onPlayingChange, autoPlay = false, renderBudget, studioMotion = false, responsive = false, foregroundAnchor }, ref,
+  { clock, settings, children, className = '', ariaLabel = 'AlvenX volume stage', fallbackLabel, onPlayingChange, autoPlay = false, renderBudget, studioMotion = false, responsive = false, foregroundAnchor }, ref,
 ) {
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLElement>(null), foreground = useRef<HTMLDivElement>(null);
   const hitSurface = useRef<HTMLDivElement>(null), hitKey = useRef('');
@@ -361,6 +362,6 @@ export const VolumeStage = forwardRef<VolumeStageHandle, VolumeStageProps>(funct
       <path d="M0 0H1000V560H0Z" fill={`url(#${fallbackId}-environment)`}/>
       <path d={volumeFallbackPath()} fill={`url(#${fallbackId}-pearl)`} stroke={`url(#${fallbackId}-rim)`} strokeWidth="2" strokeLinejoin="round"/>
     </svg>}
-    {error && <p role="status" title={error} style={{ position: 'absolute', left: 16, bottom: 4, margin: 0, fontSize: 11, color: 'var(--ax-label)' }}>Static pearl fallback · WebGL unavailable</p>}
+    {error && <p role="status" title={fallbackLabel ? undefined : error} style={{ position: 'absolute', left: 16, bottom: 4, margin: 0, fontSize: 11, color: 'var(--ax-label)' }}>{fallbackLabel ?? 'Static pearl fallback · WebGL unavailable'}</p>}
   </section><div ref={foreground} className="foreground">{children}</div></div>;
 });

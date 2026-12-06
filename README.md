@@ -6,7 +6,7 @@ Full pearl volumes, refractive controls, and continuous motion. An independent R
 
 **Local Agent reuse package:** `1.5.0-agent.1` packages the selected B renderer and the zero-blur edge correction the owner reviewed in `4bda813`. It exposes the existing renderer and geometry helpers already used by the Agent vendor fork. Install the local tarball and use the [Agent integration guide](docs/agent-integration.md). See [B integration and limits](docs/balanced-optics.md) for the registered-scene contract.
 
-**[Explore the live showcase](https://alvenx.com/ui/)** · [Design record](docs/design-record.md) · [Design language](docs/design-language.md) · [Integration guide](docs/integration.md) · [Performance comparison](https://alvenx.com/ui/docs/hover-comparison.html)
+**[Explore the live showcase](https://alvenx.com/ui/)** · [Design record](docs/design-record.en.md) · [Design record in Simplified Chinese](docs/design-record.md) · [Design language](docs/design-language.md) · [Integration guide](docs/integration.md) · [Performance comparison](https://alvenx.com/ui/docs/hover-comparison.html)
 
 The [cross-project browser evidence demos](showcase/evidence-demos/README.md) share the portable Liquid Glass header and control stylesheet. Their input records come from already published project evidence.
 

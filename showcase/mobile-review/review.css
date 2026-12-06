@@ -251,14 +251,14 @@ button,input,a,pre{touch-action:manipulation}
   background-image:linear-gradient(var(--ax-glass-light-angle,180deg),rgb(255 255 255/.625),transparent 26%,transparent 74%,rgb(79 70 229/.18));
  }
  @supports (mask-composite:exclude) {
-  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]){
+  .lab .ax-product-header :is(nav > :is(a,button),.lab-language__toggle,.lab-menu,[data-alvenx-home]){
    position:relative;
   }
-  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]){
+  .lab .ax-product-header :is(nav > :is(a,button),.lab-language__toggle,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]){
    box-shadow:none;
    background-image:var(--lab-nav-row-shoulder,radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.18 * var(--lab-header-light-gain))),transparent 72%));
   }
-  .lab .ax-product-header :is(nav > :is(a,button),.lab-language button,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true])::after{
+  .lab .ax-product-header :is(nav > :is(a,button),.lab-language__toggle,.lab-menu,[data-alvenx-home]):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true])::after{
    content:var(--lab-nav-row-rim,"");
    position:absolute;
    inset:-1px;
@@ -275,8 +275,7 @@ button,input,a,pre{touch-action:manipulation}
  }
 }
 @media(forced-colors:none){
- .lab .ax-product-header .lab-language__panel button{--lab-nav-compact-paint:block;--lab-nav-row-shoulder:none;--lab-nav-row-rim:none}
- .lab .ax-product-header .lab-language__panel button:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
+ .lab .ax-product-header .lab-language__option{--lab-nav-compact-paint:block}
  .ax-product-header .lab-nav-label{
   position:relative;
   isolation:isolate;
@@ -284,8 +283,10 @@ button,input,a,pre{touch-action:manipulation}
   --lab-nav-pill-inline:11px;
   --lab-nav-pill-block:10px;
  }
- .ax-product-header :is(button,a):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::before,
- .ax-product-header :is(button,a):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::after{
+ .ax-product-header :is(button,a):not(.lab-language__option):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::before,
+ .ax-product-header :is(button,a):not(.lab-language__option):is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active,:focus-visible,[aria-expanded=true],[aria-pressed=true]) > .lab-nav-label::after,
+ .ax-product-header .lab-language__option > .lab-nav-label::before,
+ .ax-product-header .lab-language__option > .lab-nav-label::after{
   content:"";
   display:var(--lab-nav-compact-paint,none);
   position:absolute;
@@ -301,6 +302,18 @@ button,input,a,pre{touch-action:manipulation}
  .ax-product-header .lab-nav-label::after{
   inset:calc(1px - var(--lab-nav-pill-block)) calc(1px - var(--lab-nav-pill-inline));
   background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.30 * var(--lab-header-light-gain))),transparent 72%),rgb(240 246 255/.66);
+ }
+ .ax-product-header .lab-language__option > .lab-nav-label::before,
+ .ax-product-header .lab-language__option > .lab-nav-label::after{opacity:0}
+ .ax-product-header .lab-language__option:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active) > .lab-nav-label::before,
+ .ax-product-header .lab-language__option:is(:hover:where(:root:not([data-ax-glass-pointer="touch"]) *),:active) > .lab-nav-label::after{opacity:1}
+ @media(prefers-reduced-motion:no-preference){
+  .ax-product-header .lab-language__option:hover:where(:root:not([data-ax-glass-pointer="touch"]) *) > .lab-nav-label::before,
+  .ax-product-header .lab-language__option:hover:where(:root:not([data-ax-glass-pointer="touch"]) *) > .lab-nav-label::after{transition:opacity 360ms var(--ax-ease-fluid,cubic-bezier(.22,1,.36,1))}
+ }
+ .ax-product-header .lab-language__option:active > .lab-nav-label::after{
+  background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255/.32),transparent 72%),rgb(206 218 254/.75);
+  transition:none;
  }
 }
 @media(forced-colors:active){
@@ -335,13 +348,20 @@ button,input,a,pre{touch-action:manipulation}
 .code-copy{max-width:760px;margin:0 0 25px}
 .lab #code pre{font:13px/1.8 ui-monospace,monospace;padding:25px 28px;border:1px solid #CDD5EC;border-radius:20px;background:#F8FAFF;overflow:auto;color:#405785}
 .lab-doc-links{display:flex;gap:16px 26px;flex-wrap:wrap;margin:25px 0;font-size:13px}
-.lab-asset-record article{max-width:76ch;color:#334155;font-size:16px;line-height:1.82;overflow-wrap:anywhere}
-.lab-asset-record article h3{margin:2.1em 0 .55em;color:#0B1731;font-size:1.35em;line-height:1.35}
-.lab-asset-record article h4{margin:1.6em 0 .45em;color:#0B1731;font-size:1.04em}
-.lab-asset-record article pre{overflow:auto;padding:1em;background:#F8FAFF;color:#405785;font-size:.86em;line-height:1.55}
+.lab-asset-record .lab-doc-links{gap:0 26px;margin:18px 0}
+.lab-asset-record .lab-doc-links a{display:inline-flex;min-block-size:44px;align-items:center;gap:.3em;max-inline-size:100%}
+.lab-asset-record article{--record-heading-leading:1.08;max-inline-size:min(100%,76ch);color:#334155;font-family:'Instrument Sans',MiSans,sans-serif;font-size:16px;line-height:1.62;overflow-wrap:anywhere}
+.lab-asset-record article:lang(zh-CN){--record-heading-leading:1.35;line-height:1.85;letter-spacing:0}
+.lab-asset-record article :is(h3,h4){color:#0B1731;line-height:var(--record-heading-leading);text-wrap:balance}
+.lab-asset-record article:lang(zh-CN) :is(h3,h4){font-weight:500;line-height:var(--record-heading-leading);overflow-wrap:anywhere}
+.lab-asset-record article h3{margin:2.1em 0 .55em;font-size:1.35em}
+.lab-asset-record article h4{margin:1.6em 0 .45em;font-size:1.04em}
+.lab-asset-record article :is(code,pre){font-family:'Cascadia Code',SFMono-Regular,Menlo,Consolas,'Liberation Mono',MiSans,monospace}
+.lab-asset-record article pre{white-space:pre-wrap;padding:1em;background:#F8FAFF;color:#405785;font-size:.86em;line-height:1.55}
 .lab-asset-record article li+li{margin-top:.3em}
-.lab-asset-record article table{display:block;overflow:auto;border-collapse:collapse}
-.lab-asset-record article :is(th,td){padding:.45em .75em;border-bottom:1px solid #CCD5ED;text-align:start}
+.lab-asset-record article table{width:100%;table-layout:fixed;border-collapse:collapse}
+.lab-asset-record article th:first-child{width:28%}
+.lab-asset-record article :is(th,td){padding:.45em clamp(.4em,1.3vw,.75em);border-bottom:1px solid #CCD5ED;text-align:start;vertical-align:top}
 .lab-asset-record figure{max-width:56rem;margin:2rem 0 0}
 .lab-asset-record video{display:block;width:100%;height:auto;background:#F1F5FF}
 .lab-asset-record figcaption{margin-top:.6rem;color:#52647A;font-size:14px}
@@ -353,7 +373,7 @@ button,input,a,pre{touch-action:manipulation}
 }
 @media(max-width:1100px){
  .ax-product-header .lab-menu{display:inline-grid}
- .ax-product-header nav{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;background:rgb(244 249 255/.66);box-shadow:0 18px 44px rgb(71 105 148/.16);border:1px solid rgb(255 255 255/.68);border-radius:26px;align-items:stretch;isolation:isolate}
+ .ax-product-header nav{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px;background:rgb(244 249 255/.66);box-shadow:0 18px 44px rgb(71 105 148/.16);border:1px solid rgb(255 255 255/.68);border-radius:26px;align-items:start;isolation:isolate}
  .ax-product-header[data-menu-open=true] nav{display:grid}
  .ax-product-header nav > :is(a,button){min-width:0;justify-content:flex-start}
  @media(forced-colors:none){
@@ -453,7 +473,7 @@ button,input,a,pre{touch-action:manipulation}
 
 /* The demonstration follows a compact introduction in normal document flow. */
 .lab #volume{padding-top:0;border-top:0}
-.lab #volume .lab-section-heading{justify-content:flex-end;margin-bottom:12px}
+.lab #volume .lab-section-heading{justify-content:space-between;margin-bottom:12px}
 .lab #volume h2{font-size:26px}
 @media(max-width:600px){
  .lab-intro{padding:10px 0 20px}
@@ -465,7 +485,6 @@ button,input,a,pre{touch-action:manipulation}
 }
 
 /* Chinese uses real MiSans weights with its own rhythm, not Latin tracking. */
-.lab:lang(zh-CN){font-family:MiSans,"Instrument Sans",sans-serif}
 .lab:lang(zh-CN) :is(h1,h2,h3){font-weight:500;letter-spacing:0;line-height:1.25;word-break:normal;overflow-wrap:break-word}
 .lab:lang(zh-CN) h1{font-size:clamp(34px,4vw,49px);padding-bottom:.06em}
 .lab:lang(zh-CN) .eyebrow{letter-spacing:.06em;font-weight:500}
