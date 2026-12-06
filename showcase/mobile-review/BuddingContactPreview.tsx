@@ -188,7 +188,6 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     gesture.current = {id: event.pointerId, side, base, start: point, last: point, offset: difference(centre, point)};
     stage.current.setPointerCapture(event.pointerId);
     stage.current.dataset.contactDragging = 'true';
-    if (event.pointerType !== 'touch') event.currentTarget.focus({preventScroll: true});
   }
 
   function push(base: BuddingContactFrame, side: ContactSide, target: Point) {

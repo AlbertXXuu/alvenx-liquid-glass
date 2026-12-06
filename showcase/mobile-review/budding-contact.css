@@ -45,9 +45,9 @@
   stroke-width: 2.5px;
 }
 
-.budding-contact-viewport:has([data-contact-target="first"]:focus-visible) [data-contact-focus="first"],
-.budding-contact-viewport:has([data-contact-target="second"]:focus-visible) [data-contact-focus="second"],
-.budding-contact-viewport:has([data-contact-target="fused"]:focus-visible) [data-contact-focus="fused"] {
+.budding-contact-viewport:not([data-contact-dragging="true"]):has([data-contact-target="first"]:focus-visible) [data-contact-focus="first"],
+.budding-contact-viewport:not([data-contact-dragging="true"]):has([data-contact-target="second"]:focus-visible) [data-contact-focus="second"],
+.budding-contact-viewport:not([data-contact-dragging="true"]):has([data-contact-target="fused"]:focus-visible) [data-contact-focus="fused"] {
   visibility: visible;
 }
 
