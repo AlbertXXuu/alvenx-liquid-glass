@@ -404,7 +404,7 @@ button,input,a,pre{touch-action:manipulation}
     pointer-events:none;
    }
    .ax-product-header nav.ax-cubic-surface::before{
-    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.66);
+    background:radial-gradient(ellipse at var(--ax-glass-light-x,50%) var(--ax-glass-light-y,12%),rgb(255 255 255 / calc(.24 * var(--lab-header-light-gain))),transparent 76%),rgb(244 249 255/.80);
     -webkit-backdrop-filter:blur(20px) saturate(135%);
     backdrop-filter:blur(20px) saturate(135%);
     clip-path:var(--ax-surface-cubic);
