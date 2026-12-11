@@ -30,13 +30,40 @@ uniform vec4 u_contact_first;
 uniform vec4 u_contact_second;
 uniform vec2 u_contact_exponents;
 uniform float u_contact_join;
+uniform vec4 u_contact_first_dent;
+uniform vec4 u_contact_second_dent;
+uniform float u_contact_single;
+uniform vec4 u_contact_bridge;
+uniform vec2 u_contact_bridge_size;
+
+vec2 contactOffset(vec2 point, vec4 lobe, float exponent, vec4 dent) {
+  vec2 offset = point - lobe.xy;
+  if (dent.z <= 0.0) return offset;
+  float radial = length(offset);
+  float inner = min(lobe.z, lobe.w);
+  if (radial <= 0.18 * inner) return offset;
+  vec2 direction = offset / radial;
+  float facing = dot(direction, dent.xy);
+  if (facing <= 0.22) return offset;
+  vec2 power = pow(abs(direction) / lobe.zw, vec2(exponent));
+  float radius = pow(power.x + power.y, -1.0 / exponent);
+  float excess = radius - dent.w / facing;
+  float blend = 0.48 * dent.z;
+  float t = clamp(excess / blend, 0.0, 1.0);
+  float compression = excess >= blend ? excess : blend * t * t * t * (6.0 + t * (-8.0 + 3.0 * t));
+  float shoulder = smoothC2((facing - 0.22) / 0.20) * (1.0 - smoothC2((facing - 0.52) / 0.29));
+  float displacement = compression * smoothC2((facing - 0.22) / 0.12) - dent.z * 0.16 * shoulder;
+  return offset + direction * displacement * smoothC2((radial / inner - 0.18) / 0.24);
+}
 
 float parentDistance(vec2 p) {
-  return chamberDistance(p - u_contact_first.xy, u_contact_first.zw, u_contact_exponents.x);
+  return chamberDistance(contactOffset(p, u_contact_first, u_contact_exponents.x, u_contact_first_dent),
+    u_contact_first.zw, u_contact_exponents.x);
 }
 
 float childDistance(vec2 p) {
-  return chamberDistance(p - u_contact_second.xy, u_contact_second.zw, u_contact_exponents.y);
+  return chamberDistance(contactOffset(p, u_contact_second, u_contact_exponents.y, u_contact_second_dent),
+    u_contact_second.zw, u_contact_exponents.y);
 }
 
 float contactMinimum(float a, float b) {
@@ -45,19 +72,43 @@ float contactMinimum(float a, float b) {
   return mix(b, a, h) - u_contact_join * h * (1.0 - h);
 }
 
-float sceneDistance(vec2 p) {
-  return contactMinimum(parentDistance(p), childDistance(p));
+vec2 bridgeOffset(vec2 p) {
+  vec2 offset = p - u_contact_bridge.xy;
+  vec2 axis = u_contact_bridge.zw;
+  float halfLength = u_contact_bridge_size.x;
+  return offset - axis * clamp(dot(offset, axis), -halfLength, halfLength);
 }
 
-float lobePotential(vec2 p, vec4 lobe, float exponent) {
-  vec2 powers = pow(abs(p - lobe.xy) / lobe.zw, vec2(exponent));
+float blendBridge(float bodies, float bridge) {
+  float blend = min(18.0, 0.42 * u_contact_bridge_size.y);
+  float amount = max(0.0, 1.0 - abs(bodies - bridge) / blend);
+  return min(bodies, bridge) - blend * amount * amount * amount / 6.0;
+}
+
+float sceneDistance(vec2 p) {
+  if (u_contact_single > 1.5) return childDistance(p);
+  if (u_contact_single > 0.5) return parentDistance(p);
+  float bodies = contactMinimum(parentDistance(p), childDistance(p));
+  if (u_contact_bridge_size.y <= 0.0) return bodies;
+  return blendBridge(bodies, length(bridgeOffset(p)) - u_contact_bridge_size.y);
+}
+
+float lobePotential(vec2 p, vec4 lobe, float exponent, vec4 dent) {
+  vec2 powers = pow(abs(contactOffset(p, lobe, exponent, dent)) / lobe.zw, vec2(exponent));
   return min(lobe.z, lobe.w) / exponent * (1.0 - powers.x - powers.y);
 }
 
 float interiorPotential(vec2 p) {
-  float parent = lobePotential(p, u_contact_first, u_contact_exponents.x);
-  float child = lobePotential(p, u_contact_second, u_contact_exponents.y);
-  return -contactMinimum(-parent, -child);
+  if (u_contact_single > 1.5) return lobePotential(p, u_contact_second, u_contact_exponents.y, u_contact_second_dent);
+  float parent = lobePotential(p, u_contact_first, u_contact_exponents.x, u_contact_first_dent);
+  if (u_contact_single > 0.5) return parent;
+  float child = lobePotential(p, u_contact_second, u_contact_exponents.y, u_contact_second_dent);
+  float bodies = contactMinimum(-parent, -child);
+  float radius = u_contact_bridge_size.y;
+  if (radius <= 0.0) return -bodies;
+  vec2 q = bridgeOffset(p) / radius;
+  float bridge = 0.5 * radius * (dot(q, q) - 1.0);
+  return -blendBridge(bodies, bridge);
 }
 
 ` + FRAGMENT.slice(end);
@@ -70,9 +121,25 @@ float interiorPotential(vec2 p) {
 /** @param {BuddingContactFrame | null | undefined} frame */
 function validContact(frame) {
   if (!frame || !Number.isFinite(frame.join) || frame.join < 0) return false;
+  if (frame.single !== undefined && frame.single !== 'first' && frame.single !== 'second') return false;
+  const unit = (x, y) => Math.abs(Math.hypot(x, y) - 1) < .001;
+  const { bridge } = frame;
+  if (bridge && (!unit(bridge.nx, bridge.ny) ||
+    ![bridge.x, bridge.y, bridge.halfLength, bridge.radius].every(Number.isFinite) ||
+    bridge.halfLength < 0 || bridge.radius < 0)) return false;
   return [frame.first, frame.second].every(lobe => lobe &&
     [lobe.x, lobe.y, lobe.rx, lobe.ry, lobe.exponent].every(Number.isFinite) &&
-    lobe.rx > 0 && lobe.ry > 0 && lobe.exponent > 1);
+    lobe.rx > 0 && lobe.ry > 0 && lobe.exponent > 1 &&
+    (!lobe.dent || (unit(lobe.dent.x, lobe.dent.y) && Number.isFinite(lobe.dent.depth) && lobe.dent.depth >= 0)));
+}
+
+function contactDentUniform({ dent, rx, ry, exponent }) {
+  if (!dent || dent.depth <= 0) return [0, 0, 0, 0];
+  const { x, y } = dent;
+  const depth = Math.min(dent.depth, .28 * Math.min(rx, ry));
+  const dual = exponent / (exponent - 1);
+  const support = ((rx * Math.abs(x)) ** dual + (ry * Math.abs(y)) ** dual) ** (1 / dual);
+  return [x, y, depth, support - depth];
 }
 
 export const FRAGMENT = `
@@ -500,7 +567,10 @@ export function createGlassPreview(canvas, variant) {
     if (!gl.getProgramParameter(contactProgram, gl.LINK_STATUS)) {
       throw new Error(gl.getProgramInfoLog(contactProgram) || 'Contact shader linking failed.');
     }
-    contactLocations = locate(contactProgram, ['contact_first', 'contact_second', 'contact_exponents', 'contact_join']);
+    contactLocations = locate(contactProgram, [
+      'contact_first', 'contact_second', 'contact_exponents', 'contact_join',
+      'contact_first_dent', 'contact_second_dent', 'contact_single', 'contact_bridge', 'contact_bridge_size',
+    ]);
   }
 
   function initialize() {
@@ -623,11 +693,16 @@ export function createGlassPreview(canvas, variant) {
     gl.uniform1f(active.progressive_blur, options.progressiveBlur * logicalPerCssPixel);
     gl.uniform1f(active.glass_opacity, options.glassOpacity);
     if (useContact) {
-      const { first, second, join } = contact;
+      const { first, second, join, single, bridge } = contact;
       gl.uniform4f(active.contact_first, first.x, first.y, first.rx, first.ry);
       gl.uniform4f(active.contact_second, second.x, second.y, second.rx, second.ry);
       gl.uniform2f(active.contact_exponents, first.exponent, second.exponent);
       gl.uniform1f(active.contact_join, join);
+      gl.uniform4f(active.contact_first_dent, ...contactDentUniform(first));
+      gl.uniform4f(active.contact_second_dent, ...contactDentUniform(second));
+      gl.uniform1f(active.contact_single, single === 'first' ? 1 : single === 'second' ? 2 : 0);
+      gl.uniform4f(active.contact_bridge, bridge?.x ?? 0, bridge?.y ?? 0, bridge?.nx ?? 0, bridge?.ny ?? 0);
+      gl.uniform2f(active.contact_bridge_size, bridge?.halfLength ?? 0, bridge?.radius ?? 0);
     }
     variant?.writeUniforms(gl, active, next);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -1,6 +1,6 @@
 {
   "name": "@alvenx/liquid-glass",
-  "version": "1.5.0-agent.12",
+  "version": "1.5.0-agent.13",
   "description": "AlvenX owner-approved blue-violet volume and interactive glass design kit",
   "private": true,
   "license": "UNLICENSED",
@@ -51,7 +51,7 @@
     "build:showcase": "vite build && node scripts/copy-showcase-docs.mjs",
     "build:evidence-demos": "node scripts/build-evidence-demos.mjs",
     "build": "npm run build:lib && npm run build:showcase",
-    "test:contract": "node scripts/contract.mjs && node scripts/test-budding-geometry.mjs && node scripts/test-volume-budding.mjs && node scripts/test-workspace-volume-geometry.mjs",
+    "test:contract": "node scripts/contract.mjs && node scripts/test-budding-geometry.mjs && node scripts/test-volume-budding.mjs && node scripts/test-workspace-volume-geometry.mjs && node scripts/test-showcase-carrier.mjs",
     "test:runtime": "node scripts/clock-contract.mjs && node scripts/test-volume-budget.mjs && node scripts/test-optics-kernels.mjs",
     "test:install": "node scripts/smoke-install.mjs",
     "pack:kit": "node scripts/pack-kit.mjs",
