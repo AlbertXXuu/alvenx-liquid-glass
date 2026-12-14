@@ -129,10 +129,10 @@
   gap: 12px clamp(10px, 5vw, 80px);
   width: min(90%, 790px);
   margin: 0 auto;
-  padding-top: 14px;
 }
 
 .budding-contact-size {
+  padding-top: 14px;
   display: grid;
   gap: 12px;
   min-width: 0;

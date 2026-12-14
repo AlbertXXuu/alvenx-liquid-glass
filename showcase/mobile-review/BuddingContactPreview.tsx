@@ -24,6 +24,7 @@ type Picture = {
   growth: number;
   overtravel: number;
   reveal?: number;
+  fromFused?: boolean;
 };
 type Motion = {
   duration: number;
@@ -163,6 +164,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   }
 
   function beginOpening(seed: BuddingContactFrame, owner: ContactSide, slow = false) {
+    const fromFused = latest.current.mode === 'fused';
     hideEditor();
     releaseCapture();
     motion.current = null;
@@ -179,7 +181,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     options.current.onPlayingChange(true);
     const sample = (growth: number) => publish({
       frame: contactOpeningFrame(growth, sizeState.current, seed, owner),
-      mode: 'opening', owner, growth, overtravel: 0, reveal: phase(growth, .51, .685),
+      mode: 'opening', owner, growth, fromFused, overtravel: 0, reveal: phase(growth, .51, .685),
     });
     sample(0);
     animate(slow ? CONTACT_REPLAY_MS : CONTACT_OPEN_MS, sample, finish);
@@ -541,6 +543,12 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   }, [clock, reduced, settings]);
 
   useLayoutEffect(() => {
+    // The sphere is the toggle after reopening, even if the chamber was
+    // being held before fusion. Never steal focus from an early editor tap.
+    if (picture.mode === 'separate' && presentation.current.mode !== 'separate' &&
+        stage.current?.querySelector('[data-contact-target="second"]') === document.activeElement) {
+      stage.current?.querySelector<HTMLButtonElement>('[data-contact-target="first"]')?.focus({preventScroll: true});
+    }
     presentation.current = picture;
     render.current?.();
   }, [picture]);
@@ -550,13 +558,17 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   const busy = picture.mode === 'opening' || picture.mode === 'fusing' || picture.mode === 'recalling';
   const reveal = picture.reveal ?? (picture.mode === 'separate' ? 1 : 0);
   const contentReady = picture.mode === 'separate' || (picture.mode === 'opening' && reveal > .65);
-  const isFused = picture.mode === 'fused';
+  const isFused = picture.mode === 'fused' ||
+    picture.mode === 'fusing' && picture.growth < .29 ||
+    picture.mode === 'opening' && picture.fromFused && picture.growth < .21;
   const mirrored = picture.frame.first.x > picture.frame.second.x;
   // Ease the parameter area in with its owner so the controls below the
   // stage do not jump by two rows when a gesture completes.
   const showPair = picture.mode === 'separate' || picture.mode === 'opening' && picture.growth > .75 ||
     picture.mode === 'recalling' && picture.growth > .61 || picture.mode === 'fusing' && picture.growth > .67;
-  const panel = picture.mode === 'opening' ? phase(picture.growth, .75, 1)
+  const panel = picture.mode === 'opening' && isFused ? 1 - phase(picture.growth, 0, .21)
+    : picture.mode === 'fusing' && isFused ? 1 - phase(picture.growth, 0, .29)
+    : picture.mode === 'opening' ? phase(picture.growth, .75, 1)
     : picture.mode === 'recalling' ? phase(picture.growth, .61, .99)
     : picture.mode === 'fusing' ? phase(picture.growth, .67, 1)
     : 1;
@@ -576,7 +588,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     const side = picture.mode === 'single' ? 'single' : picture.mode === 'fused' || picture.mode === 'fusing' ? 'fused' : picture.owner;
     if (path) targets.push({body: picture.owner, side, path});
   }
-  const titleStyle = {
+  const fieldStyle = {
     left: camera.width / 2 + (chamber.x - WIDTH / 2) * camera.scale,
     top: camera.height / 2 + (chamber.y - chamber.ry * .236 - HEIGHT / 2) * camera.scale,
     width: contentWidth, opacity: reveal, visibility: reveal > 0 ? undefined : 'hidden',
@@ -627,7 +639,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
             }}/>)}
         </div>
         <div ref={contentRegion} inert={!contentReady} data-contact-content data-contact-content-ready={contentReady}
-          className="budding-contact-copy" style={titleStyle}>
+          className="budding-contact-copy" style={fieldStyle}>
           <label className="budding-contact-field">
             <span className="visually-hidden">{fieldLabel}</span>
             <input type="text" className="budding-contact-input" placeholder={placeholder}
