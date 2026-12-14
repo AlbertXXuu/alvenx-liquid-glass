@@ -1,22 +1,26 @@
-# Glass separation and fusion
+# Glass volume
 
-The Glass volume section of the [interactive showcase](https://alvenx.com/ui/#volume) uses the AlvenX studio lighting and material for a repeatable sequence of budding, contact and fusion.
+[Try the text field](https://alvenx.com/ui/#volume). Click or tap the sphere to grow a text field. Click the sphere again to draw the field back into it. Reopen it to continue editing your draft.
 
-1. The preview waits as one closed sphere. Click, tap or use Enter or Space to grow the second shape. The bridge narrows to zero and both outlines close. **Replay slow budding** starts a fresh sequence. When reduced motion is active, activation goes directly from the sphere to the two shapes.
-2. Drag either shape. A shallow push flattens the facing edges and release restores both contours. Push farther to grow a thin bridge at the contact. The shape being held carries the fused volume and follows the same drag. A fresh tap on the fused surface opens the shape again.
-3. Each body has its own **Size** and **Deformation** while separated. Set the two deformation values to 0 and 1 to compare a firm body with a soft one at the same contact depth. Both default to 0.62. In the fused state, **Size** applies to the single shape.
-4. Tab to a glass shape and use the arrow keys to move it. Shift with an arrow key moves farther. The native sliders and their numeric fields have distinct accessible names for the two bodies. The preview's native text field remains mounted through fusion and opening, carrying its draft, selection and focus. Use the exposed glass around it to drag or open the shape.
+- Drag the sphere or the exposed glass around the text. A light push flattens the facing edges. Release to let them relax, or push farther to merge the glass into the shape in your hand. Keep dragging to place it. A new tap opens it into the available space.
+- Each shape has its own **Size** and **Deformation**. The controls follow the left and right positions when the field opens on the opposite side. Both deformation settings start at 0.62. Try 0 and 1 to compare them, then swap. A merged sphere has one size control.
+- Tab to the sphere and press Enter or Space to open or recall the field. Arrow keys move a focused shape. Shift increases the step. The field uses native editing and retains its draft in the current page. Closing it dismisses focus. Reopening leaves the keyboard hidden until you focus the field.
+- **Replay slow budding** shows the opening in three seconds. Reduced motion goes directly to the next state. Swipe the surrounding background to scroll.
 
-## Geometry and rendering
+## Shape and motion
 
-The opening frame uses one analytic circular surface. The new lobe grows from inside the carrier. During the final connected phase, both centres hold steady as the union radius decreases. After the zero contour separates, the two centres move outward and the remaining blend goes to zero. The separated placement keeps the carrier near its last position within the stage bounds.
+The 1000 × 560 stage starts with a radius of 150 at (220.5, 280). A cap begins inside this sphere and expands along its free side. The original open composition places a chamber of half-size 255 × 210 at (699.5, 280), exponent 3.2. Text sits 38.2% down the chamber. A single input fades in once the chamber can hold it and accepts input before separation ends.
 
-During contact, support planes estimate the local separating normal. Effective advance along that normal sets the compression envelope for each body. The smooth local cap flattens the facing edge, softly raises the nearby shoulders and approaches zero toward the far side. Both sides use their own deformation value. A small geometric gap remains below the size-dependent threshold, computed from uncompressed sizes and pointer travel.
+In `showcase/mobile-review/budding-contact-motion.ts`, opening takes 1080 ms. During the last connected interval, from 64% to 86%, the two centres hold still as the blend decreases from 160 to 110. The 55-unit gap then crosses the pinch threshold. A short recoil takes the two closed contours to a gap of 74. Time windows use cubic Bézier points (0,0), (1/3,0), (2/3,1), (1,1) with horizontal end tangents. The release response uses two such windows with a small overshoot. Pointer position maps directly to the captured grip.
 
-At the threshold, opposed outline points determine the bridge position and axis. A local capsule grows from that gap while the other lobe moves into the active carrier. The carrier's logical centre follows the captured grab offset, constrained by the visible stage as the fused envelope grows. Stable body keys and one content subtree keep keyboard and text interactions independent of outline topology. Native keyboard and pointer input continue to work in the SVG fallback. Touch outside the glass can scroll the page.
+A tap recalls the chamber over 940 ms. The approach finds tangency along the path to the mother sphere. Manual fusion uses contact pressure from travel beyond the supporting planes. The 1.8-unit gap persists until travel reaches 34% of the smaller radius, clamped to 27–51 units. Local compression and shoulder displacement decay toward the far side. The size and deformation controls never trigger fusion.
 
-The JavaScript hit test, fallback cubic contours and WebGL material use one signed-distance model. The local contact and bridge are a two-dimensional interaction approximation. The [thin-air-film contact study](https://doi.org/10.1017/jfm.2024.722), [early liquid bridge analysis](https://arxiv.org/abs/physics/9903017) and [Basilisk interface separation example](https://basilisk.fr/src/no-coalescence.h) informed the shape behavior. Sources checked 2026-12-11.
+On contact a local blend of the two surfaces expands transversely at the nearest pair of points. The same blend shapes the interior height and the silhouette, avoiding an independent reflection in the bridge. Manual fusion takes 730 ms. The active shape follows the grab, with a bounded correction for an outer grip as the chamber shrinks to a sphere.
 
-## Rebuild and compare
+## Renderer and verification
 
-Run `npm ci`, `npm run check`, and `npm run build` from the kit. Open the built showcase at `#volume`. Start from the single sphere. Keep both sizes at 1, set deformation to 0 and 1, and push below the fusion threshold. The firm side keeps its contour and the soft side flattens near contact. Swap the settings and repeat. Drag each side past the threshold and continue the same drag. Confirm the active body stays with the pointer, one Size remains, and a fresh click on the glass can reopen it. Repeat with text selected in the preview field and with reduced motion.
+`src/budding-contact-geometry.ts` computes the signed field, hit test and closed cubic SVG paths. Neighbouring path segments have mirrored control handles at each endpoint. `src/volume-renderer.js` samples the equivalent field for coverage, normals, reflected studio light, refraction and shadow. `BuddingContactPreview.tsx` owns the input, controls, gesture capture and shared clock. The SVG fallback preserves interaction with simplified lighting.
+
+This is an interactive 2.5D approximation. The [contact study](https://doi.org/10.1017/jfm.2024.722), [liquid bridge analysis](https://arxiv.org/abs/physics/9903017) and [Basilisk separation example](https://basilisk.fr/src/no-coalescence.h) informed the model. Sources reviewed December 11–14, 2026.
+
+Run `npm ci`, `npm run check`, `npm run build` and `npm run test:contract`. In the built showcase, open the field, enter text, recall and reopen it. Test both drag directions, gentle contact, full fusion, a rim grab, keyboard movement and slow replay. Repeat on a narrow viewport, with reduced motion and with WebGL disabled.

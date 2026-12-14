@@ -17,7 +17,19 @@ const motion = await import(await moduleUrl('../showcase/mobile-review/budding-c
 
 const sphere = motion.contactSingleFrame();
 assert.equal(geometry.contactContourPaths(sphere).length, 1);
-assert.equal(sphere[sphere.single].rx, sphere[sphere.single].ry);
+assert.equal(sphere.single, 'first');
+assert.equal(sphere.first.rx, sphere.first.ry);
+const open = motion.contactOpeningFrame(1, [1, 1], sphere, sphere.single);
+assert.equal(open.first.x, 220.5);
+assert.equal(open.second.x, 699.5);
+assert.equal(open.second.exponent, 3.2);
+const bud = motion.contactOpeningFrame(.23, [1, 1], sphere, sphere.single);
+assert(bud.second.x > bud.first.x && bud.second.rx < bud.first.rx);
+assert.equal(geometry.contactContourPaths(bud).length, 1);
+const right = motion.contactMoveFused(sphere, {x: 802, y: 251});
+const mirrored = motion.contactOpeningFrame(1, [1, 1], right, 'first');
+assert(mirrored.first.x > mirrored.second.x);
+assert.equal(mirrored.first.x, 802);
 
 for (const sizes of [[.66, .66], [1, 1], [1.12, 1.12]]) {
   let previous = Infinity;
@@ -28,6 +40,22 @@ for (const sizes of [[.66, .66], [1, 1], [1.12, 1.12]]) {
     previous = neck;
   }
   const rest = motion.contactRestingFrame(sizes);
+  for (const pose of [rest, mirrored, {...rest, first: {...rest.first, y: 201}}]) {
+    const route = motion.createRecall(pose);
+    let joined = false;
+    for (const t of [0, .12, .255, .265, .29, .36, .45, .55, .64, .79, .9, 1]) {
+      const sample = motion.recallFrame(route, t);
+      const paths = geometry.contactContourPaths(sample);
+      assert.equal(paths.length, joined || t > .26 ? 1 : 2, JSON.stringify({t, sizes, pose}));
+      joined ||= paths.length === 1;
+      assert.equal(sample.first.x, pose.first.x);
+      assert.equal(sample.first.y, pose.first.y);
+    }
+    const end = motion.recallFrame(route, 1);
+    assert.equal(end.single, 'first');
+    assert.equal(end.first.rx, pose.first.rx);
+    assert.equal(end.first.ry, pose.first.ry);
+  }
   for (const side of ['first', 'second']) {
     const other = motion.otherContactSide(side);
     const active = rest[side], still = rest[other];
@@ -45,6 +73,8 @@ for (const sizes of [[.66, .66], [1, 1], [1.12, 1.12]]) {
       }
       const merged = motion.contactFusionFrame(fusion, 1, pressed.frame[side]);
       assert.equal(merged.single, side);
+      assert.equal(merged[side].rx, merged[side].ry);
+      assert.equal(merged[side].exponent, 2);
       assert.equal(geometry.contactContourPaths(motion.contactOpeningFrame(1, sizes, merged, side)).length, 2);
     }
   }

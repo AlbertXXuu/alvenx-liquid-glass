@@ -1,21 +1,21 @@
 import {
   forwardRef, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
+  type CSSProperties, type KeyboardEvent, type PointerEvent,
 } from 'react';
 import {GlassSlider, type GlassClock, type ReviewSettings, type VolumeStageHandle} from '../../src';
 import {studioLightDirection} from '../../src/GlassClock';
 import {createGlassPreview} from '../../src/volume-renderer.js';
-import {contactContains, contactContourPaths, contactNeckWidth, type BuddingContactFrame, type BuddingContactLobe} from '../../src/budding-contact-geometry';
+import {contactContains, contactContourPaths, contactNeckWidth, type BuddingContactFrame} from '../../src/budding-contact-geometry';
 import {
-  CONTACT_DEFORMATIONS, CONTACT_FUSION_MS, CONTACT_RELEASE_MS, CONTACT_REPLAY_MS, CONTACT_SIZES, CONTACT_SIZE_RANGE,
+  CONTACT_DEFORMATIONS, CONTACT_FUSION_MS, CONTACT_OPEN_MS, CONTACT_RETURN_MS, CONTACT_RELEASE_MS, CONTACT_REPLAY_MS, CONTACT_SIZES, CONTACT_SIZE_RANGE,
   contactFusionFrame, contactInterpolate, contactMoveFused, contactOpeningFrame, contactPush, contactRestingFrame, contactSettle,
-  contactSingleFrame, createContactFusion,
+  contactSingleFrame, createContactFusion, createRecall, recallFrame, phase,
   type ContactDeformations, type ContactSide, type ContactSizes,
 } from './budding-contact-motion';
 import './budding-contact.css';
 
 type Point = {x: number; y: number};
-type Mode = 'single' | 'opening' | 'separate' | 'fusing' | 'fused';
+type Mode = 'single' | 'opening' | 'separate' | 'recalling' | 'fusing' | 'fused';
 type MoveTarget = ContactSide | 'fused' | 'single';
 type Picture = {
   frame: BuddingContactFrame;
@@ -23,7 +23,7 @@ type Picture = {
   mode: Mode;
   growth: number;
   overtravel: number;
-  content?: BuddingContactLobe;
+  reveal?: number;
 };
 type Motion = {
   duration: number;
@@ -38,6 +38,7 @@ type Gesture = {
   base: BuddingContactFrame;
   screenStart: Point;
   last: Point;
+  at: number;
   offset: Point;
   moved: boolean;
 };
@@ -49,7 +50,7 @@ type ContactPreviewProps = {
   fallbackLabel: string;
   language: 'en' | 'zh-CN';
   onPlayingChange(playing: boolean): void;
-  children: ReactNode;
+  placeholder: string;
 };
 
 const WIDTH = 1000;
@@ -57,19 +58,22 @@ const HEIGHT = 560;
 const rear = {mode: 'separate', growth: 1, overtravel: 0} as const;
 const sideLabels = {
   en: {
-    single: 'Open the glass shape',
-    first: 'Move the first glass shape with arrow keys',
+    single: 'Open text field, or move with arrow keys',
+    first: 'Close text field, or move the sphere with arrow keys',
     second: 'Move the second glass shape with arrow keys',
-    fused: 'Split the glass shape, or move it with arrow keys',
+    fused: 'Reopen text field, or move with arrow keys',
   },
   'zh-CN': {
-    single: '打开玻璃形体',
-    first: '用方向键移动第一个玻璃形体',
+    single: '打开文本框，或用方向键移动',
+    first: '收起文本框，或用方向键移动圆球',
     second: '用方向键移动第二个玻璃形体',
-    fused: '分开玻璃形体，或用方向键移动',
+    fused: '重新打开文本框，或用方向键移动',
   },
 } as const;
-const shapeLabels = {first:'First glass shape', second:'Second glass shape', fused:'Fused glass shape'} as const;
+const shapeLabels = {
+  en: {first: 'First glass shape', second: 'Second glass shape', fused: 'Fused glass shape'},
+  'zh-CN': {first: '玻璃球', second: '文字舱', fused: '合并后的玻璃球'},
+} as const;
 const moveKeys = {
   ArrowLeft: {x: -1, y: 0}, ArrowRight: {x: 1, y: 0},
   ArrowUp: {x: 0, y: -1}, ArrowDown: {x: 0, y: 1},
@@ -79,23 +83,39 @@ const add = (a: Point, b: Point) => ({x: a.x + b.x, y: a.y + b.y});
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPreviewProps>(function BuddingContactPreview(
-  {clock, settings, reduced, ariaLabel, fallbackLabel, language, onPlayingChange, children}, ref,
+  {clock, settings, reduced, ariaLabel, fallbackLabel, language, onPlayingChange, placeholder}, ref,
 ) {
   const stage = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const contentRegion = useRef<HTMLDivElement>(null);
-  const [picture, setPicture] = useState<Picture>(() => ({
-    frame: contactSingleFrame(), owner: 'second', mode: 'single', growth: 0, overtravel: 0,
+  const [pose, setPicture] = useState<Picture>(() => ({
+    frame: contactSingleFrame(), owner: 'first', mode: 'single', growth: 0, overtravel: 0,
   }));
-  const [contentReady, setContentReady] = useState(false);
+  const selection = useRef<[number, number, 'forward' | 'backward' | 'none'] | null>(null);
   const [sizes, setSizes] = useState<ContactSizes>(CONTACT_SIZES);
   const [fusedSize, setFusedSize] = useState(1);
   const [deformations, setDeformations] = useState<ContactDeformations>(CONTACT_DEFORMATIONS);
   const [error, setError] = useState(false);
   const [painted, setPainted] = useState(false);
   const [camera, setCamera] = useState({width: 0, height: 0, scale: 0});
+  // Keep elastic strain out of the gesture origin and collision threshold.
+  // The displayed pose is shared by the shader, cubic hit areas and fallback.
+  const [strain, setStrain] = useState({side: 'first' as ContactSide, x: 0, y: 0});
+  const elastic = useRef({from: strain, to: strain, age: 0, duration: 0});
+  const picture = useMemo(() => {
+    if ((!strain.x && !strain.y) || reduced || pose.overtravel || pose.mode === 'fusing') return pose;
+    const frame = pose.frame;
+    const side = frame.single ?? (pose.mode === 'opening' ? 'first' : strain.side);
+    const body = frame[side];
+    // Leave room for the contact model to take over without an overlap.
+    const gap = Math.abs(frame.second.x - frame.first.x) - frame.first.rx - frame.second.rx;
+    const room = frame.single || pose.mode === 'opening' ? 1 : phase(gap, 4, 45);
+    if (!room) return pose;
+    const stretched = {...body, rx: body.rx * (1 + strain.x * room), ry: body.ry * (1 + strain.y * room)};
+    return {...pose, frame: {...frame, [side]: stretched}};
+  }, [pose, strain, reduced]);
   const presentation = useRef(picture);
-  const latest = useRef(picture);
+  const latest = useRef(pose);
   const sizeState = useRef(sizes);
   const fused = useRef<BuddingContactFrame | null>(null);
   const fusionTarget = useRef<Point | null>(null);
@@ -112,6 +132,8 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   const time = useRef(0);
   const options = useRef({settings, reduced, deformations, onPlayingChange});
   options.current = {settings, reduced, deformations, onPlayingChange};
+  const lightOffset = useRef({x: 0, y: 0});
+  const lightTarget = useRef({x: 0, y: 0});
   const id = useId().replace(/[^a-z0-9]/gi, '');
 
   function publish(next: Picture) {
@@ -133,16 +155,23 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     clock.wake();
   }
 
-  function beginOpening(seed: BuddingContactFrame, owner: ContactSide) {
+  function hideEditor() {
+    const input = contentRegion.current?.querySelector('input');
+    if (!input || input !== document.activeElement) return;
+    selection.current = [input.selectionStart ?? 0, input.selectionEnd ?? 0, input.selectionDirection ?? 'none'];
+    input.blur();
+  }
+
+  function beginOpening(seed: BuddingContactFrame, owner: ContactSide, slow = false) {
+    hideEditor();
     releaseCapture();
     motion.current = null;
     fused.current = null;
     fusionTarget.current = null;
     const finish = () => {
       manualReplay.current = false;
-      const frame = contactRestingFrame(sizeState.current, seed[owner], owner);
-      publish({...rear, frame, owner});
-      setContentReady(true);
+      const frame = contactRestingFrame(sizeState.current, seed[owner]);
+      publish({...rear, frame, owner: 'first'});
       options.current.onPlayingChange(false);
     };
     if (options.current.reduced) { finish(); return; }
@@ -150,40 +179,58 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     options.current.onPlayingChange(true);
     const sample = (growth: number) => publish({
       frame: contactOpeningFrame(growth, sizeState.current, seed, owner),
-      mode: 'opening', owner, growth, overtravel: 0,
+      mode: 'opening', owner, growth, overtravel: 0, reveal: phase(growth, .51, .685),
     });
     sample(0);
-    animate(CONTACT_REPLAY_MS, sample, finish);
+    animate(slow ? CONTACT_REPLAY_MS : CONTACT_OPEN_MS, sample, finish);
   }
 
   function beginReplay() {
     const seed = contactSingleFrame();
-    beginOpening(seed, seed.single ?? 'second');
+    beginOpening(seed, 'first', true);
+  }
+
+  function recall() {
+    hideEditor();
+    const route = createRecall(latest.current.frame);
+    const sample = (t: number) => publish({
+      frame: recallFrame(route, t), owner: 'first', mode: 'recalling',
+      growth: 1 - t, overtravel: 0, reveal: 1 - phase(t, .19, .46),
+    });
+    sample(0);
+    animate(CONTACT_RETURN_MS, sample, () => {
+      publish({frame: recallFrame(route, 1), owner: 'first', mode: 'single', growth: 0, overtravel: 0});
+    });
   }
 
   function beginFusion(frame: BuddingContactFrame, owner: ContactSide) {
-    const previousOwner = latest.current.owner;
+    hideEditor();
     const fusion = createContactFusion(frame, owner);
     fused.current = fusion.base;
     fusionTarget.current = frame[owner];
     fusedSizeState.current = 1;
     setFusedSize(1);
+    const shift = {x: 0, y: 0};
     if (gesture.current) {
       gesture.current.side = 'fused';
-      gesture.current.offset = difference(frame[owner], gesture.current.last);
+      // A rim grab on the wide chamber may otherwise end up outside the
+      // smaller sphere. Move only that excess, continuously as the rim shrinks.
+      const offset = difference(frame[owner], gesture.current.last);
+      const grip = Math.min(1, .89 * fusion.base[owner].rx / Math.max(1, Math.hypot(offset.x, offset.y)));
+      shift.x = offset.x * (grip - 1);
+      shift.y = offset.y * (grip - 1);
+      gesture.current.offset = add(offset, shift);
+      fusionTarget.current = add(frame[owner], shift);
       gesture.current.moved = true;
     }
     const overtravel = latest.current.overtravel;
     const sample = (progress: number) => {
-      const nextFrame = contactFusionFrame(fusion, progress, fusionTarget.current ?? frame[owner]);
-      const carrier = nextFrame[owner], previous = nextFrame[previousOwner];
-      const t = Math.min(1, Math.max(0, (progress - .48) / .37));
-      const blend = t * t * (3 - 2 * t);
-      const content = {
-        ...carrier, x: mix(previous.x, carrier.x, blend), y: mix(previous.y, carrier.y, blend),
-        rx: mix(previous.rx, carrier.rx, blend), ry: mix(previous.ry, carrier.ry, blend),
-      };
-      publish({frame: nextFrame, mode: 'fusing', owner, growth: 1, overtravel, content});
+      const remaining = 1 - phase(progress, .31, .92);
+      const target = fusionTarget.current ?? frame[owner];
+      const nextFrame = contactFusionFrame(fusion, progress, {
+        x: target.x - remaining * shift.x, y: target.y - remaining * shift.y,
+      });
+      publish({frame: nextFrame, mode: 'fusing', owner, growth: 1 - progress, overtravel, reveal: 1 - phase(progress, .015, .30)});
     };
     sample(0);
     animate(CONTACT_FUSION_MS, sample, () => {
@@ -204,14 +251,26 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     }), () => publish({...rear, frame: next, owner}));
   }
 
+  function respond(side: ContactSide, x: number, y: number, duration: number) {
+    if (options.current.reduced) return;
+    const from = strain.side === side ? strain : {side, x: 0, y: 0};
+    elastic.current = {from, to: {side, x, y}, duration, age: 0};
+    clock.wake();
+  }
+
   function endGesture() {
     const active = releaseCapture();
+    if (active) {
+      leaveLight();
+      respond(active.base.single ?? (active.startedOn === 'second' ? 'second' : 'first'), 0, 0, 190);
+    }
     if (active && (active.side === 'first' || active.side === 'second') && latest.current.mode === 'separate') settle(active.side);
   }
 
-  function activateSurface() {
+  function activateSurface(side: MoveTarget) {
     const shown = latest.current;
     if (shown.mode === 'single' || shown.mode === 'fused') beginOpening(shown.frame, shown.owner);
+    else if (side === 'first' && shown.mode === 'separate') recall();
   }
 
   function finishGesture(event: PointerEvent<HTMLElement>) {
@@ -219,11 +278,12 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     if (!active || active.id !== event.pointerId) return;
     const point = logicalPoint(event), shown = latest.current;
     const stillTap = !active.moved && Math.hypot(event.clientX - active.screenStart.x, event.clientY - active.screenStart.y) < 6;
-    const activate = stillTap && active.startedOn === shown.mode && point && contactContains(shown.frame, point.x, point.y);
+    const activate = stillTap && (active.startedOn === shown.mode ||
+      (active.startedOn === 'first' && shown.mode === 'separate')) && point && contactContains(shown.frame, point.x, point.y);
     endGesture();
     if (activate) {
       consumedTapAt.current = performance.now();
-      activateSurface();
+      activateSurface(active.startedOn);
     }
   }
 
@@ -237,10 +297,10 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   }
 
   function startGesture(event: PointerEvent<HTMLButtonElement>, side: MoveTarget) {
-    const shown = presentation.current;
-    if (event.button !== 0 || !event.isPrimary || gesture.current || shown.mode === 'opening' || shown.mode === 'fusing') return;
+    const shown = latest.current;
+    if (event.button !== 0 || !event.isPrimary || gesture.current || shown.mode === 'opening' || shown.mode === 'fusing' || shown.mode === 'recalling') return;
     const point = logicalPoint(event);
-    if (!point || !contactContains(shown.frame, point.x, point.y) || !stage.current) return;
+    if (!point || !contactContains(presentation.current.frame, point.x, point.y) || !stage.current) return;
     const combined = side === 'single' || side === 'fused';
     const centre = shown.frame[combined ? shown.owner : side];
     const base = combined ? shown.frame : contactSettle(shown.frame, side, sizeState.current);
@@ -251,10 +311,15 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     }
     motion.current = null;
     gesture.current = {
-      id: event.pointerId, side, startedOn: side, base, last: point, offset: difference(centre, point),
+      id: event.pointerId, at: event.timeStamp, side, startedOn: side, base, last: point, offset: difference(centre, point),
       screenStart: {x: event.clientX, y: event.clientY}, moved: false,
     };
+    const body = combined ? shown.owner : side;
+    const softness = options.current.deformations[body === 'first' ? 0 : 1];
+    const press = softness * settings.interactionStrength / 2.5;
+    respond(body, -.024 * press, -.036 * press, 92);
     stage.current.setPointerCapture(event.pointerId);
+    aimLight(event);
   }
 
   function push(base: BuddingContactFrame, side: ContactSide, target: Point) {
@@ -269,22 +334,58 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     if (pressed.fuse) beginFusion(pressed.frame, side);
   }
 
+  function aimLight(event: PointerEvent<HTMLElement>) {
+    const point = logicalPoint(event);
+    if (!point || !event.isPrimary || options.current.reduced) return;
+    const {frame} = latest.current;
+    const bodies = frame.single ? [frame[frame.single]] : [frame.first, frame.second];
+    let x = 0, y = 0;
+    for (const body of bodies) {
+      const dx = (point.x - body.x) / body.rx, dy = (point.y - body.y) / body.ry;
+      const proximity = 1 - phase(Math.hypot(dx, dy), .85, 1.65);
+      const amount = proximity * (gesture.current ? .16 : .098);
+      x += dx * amount;
+      y += dy * amount;
+    }
+    lightTarget.current = {x, y};
+    clock.wake();
+  }
+
+  function leaveLight() {
+    lightTarget.current = {x: 0, y: 0};
+    clock.wake();
+  }
+
   function moveGesture(event: PointerEvent<HTMLElement>) {
+    aimLight(event);
     const active = gesture.current;
     if (!active || event.pointerId !== active.id) return;
     const point = logicalPoint(event);
     if (!point) return;
+    const step = difference(point, active.last);
+    const dt = Math.max(8, event.timeStamp - active.at);
+    active.at = event.timeStamp;
     active.last = point;
     if (!active.moved && Math.hypot(event.clientX - active.screenStart.x, event.clientY - active.screenStart.y) < 6) return;
     active.moved = true;
-    if (active.side === 'single') return;
+    if (latest.current.mode !== 'fusing') {
+      const body = active.side === 'first' || active.side === 'second' ? active.side : latest.current.owner;
+      const base = latest.current.frame[body];
+      const grip = Math.min(1, Math.hypot(active.offset.x / base.rx, active.offset.y / base.ry));
+      const strength = options.current.deformations[body === 'first' ? 0 : 1] * settings.interactionStrength / 2.5;
+      const travel = (Math.abs(step.x) - Math.abs(step.y)) / dt;
+      const stretch = Math.tanh(travel * .82) * (.036 + .026 * grip) * strength;
+      respond(body, stretch, -stretch * .85, 62);
+    }
     if (stage.current) stage.current.dataset.contactDragging = 'true';
     const target = add(point, active.offset);
     if (latest.current.mode === 'fusing') {
       fusionTarget.current = target;
       return;
     }
-    if (active.side === 'fused' && fused.current) {
+    if (active.side === 'single') {
+      publish({...latest.current, frame: contactMoveFused(active.base, target)});
+    } else if (active.side === 'fused' && fused.current) {
       publish({...latest.current, frame: contactMoveFused(fused.current, target, fusedSizeState.current)});
     } else if (active.side !== 'fused') push(active.base, active.side, target);
   }
@@ -294,15 +395,17 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); endGesture(); }
       return;
     }
-    if (side === 'single' || latest.current.mode === 'opening' || latest.current.mode === 'fusing') return;
+    if (latest.current.mode === 'recalling' || latest.current.mode === 'opening' || latest.current.mode === 'fusing') return;
     if (!Object.hasOwn(moveKeys, event.key)) return;
     const vector = moveKeys[event.key as keyof typeof moveKeys];
     event.preventDefault();
     const frame = latest.current.frame;
-    const centre = frame[side === 'fused' ? latest.current.owner : side], distance = event.shiftKey ? 58 : 22;
+    const centre = frame[side === 'fused' || side === 'single' ? latest.current.owner : side], distance = event.shiftKey ? 58 : 22;
     const target = {x: centre.x + vector.x * distance, y: centre.y + vector.y * distance};
     motion.current = null;
-    if (side === 'fused' && fused.current) {
+    if (side === 'single') {
+      publish({...latest.current, frame: contactMoveFused(frame, target)});
+    } else if (side === 'fused' && fused.current) {
       publish({...latest.current, frame: contactMoveFused(fused.current, target, fusedSizeState.current)});
     } else if (side !== 'fused') {
       push(contactSettle(frame, side, sizeState.current), side, target);
@@ -346,7 +449,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     render.current = () => {
       if (!visible.current || failed.current) return;
       const {direction: light} = clock.studioLight ?? {direction: studioLightDirection(time.current)};
-      renderer.render({edge:'pearl', flat:false, lightX:light.x, lightY:light.y, studioMotion:true, showGrid:false,
+      renderer.render({edge:'pearl', flat:false, lightX:light.x + lightOffset.current.x, lightY:light.y + lightOffset.current.y, studioMotion:true, showGrid:false,
         growth:1, time:time.current, contact:presentation.current.frame, ...clock.material});
       dirty.current = false;
       refresh();
@@ -379,6 +482,25 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       if (!visible.current && !manualReplay.current) return false;
       const ambient = visible.current && options.current.settings.ambient && !options.current.reduced && !failed.current;
       if (ambient) time.current += elapsed / 1000;
+      const target = options.current.reduced ? {x: 0, y: 0} : lightTarget.current;
+      const from = lightOffset.current;
+      const shifting = Math.hypot(target.x - from.x, target.y - from.y) > .0002;
+      if (shifting) {
+        const amount = options.current.reduced ? 1 : 1 - Math.exp(-elapsed / 94);
+        lightOffset.current = {x: mix(from.x, target.x, amount), y: mix(from.y, target.y, amount)};
+        dirty.current = true;
+      }
+      const spring = elastic.current;
+      if (spring.age < spring.duration) {
+        spring.age += elapsed;
+        const t = spring.age / spring.duration;
+        const resting = !spring.to.x && !spring.to.y;
+        const u = resting ? 1.105 * phase(t, 0, .65) - .105 * phase(t, .65, 1) : phase(t, 0, 1);
+        setStrain({side: spring.to.side, x: mix(spring.from.x, spring.to.x, u), y: mix(spring.from.y, spring.to.y, u)});
+        if (t >= 1 && !resting && gesture.current?.moved) {
+          elastic.current = {from: spring.to, to: {side: spring.to.side, x: 0, y: 0}, duration: 190, age: 0};
+        }
+      }
       const animation = motion.current;
       if (animation) {
         animation.elapsed += elapsed;
@@ -387,7 +509,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
           animation.finish();
         } else animation.sample(animation.elapsed / animation.duration);
       } else if (dirty.current || ambient) render.current?.();
-      return ambient || Boolean(motion.current);
+      return ambient || shifting || Boolean(motion.current) || elastic.current.age < elastic.current.duration;
     });
     return () => {
       stop();
@@ -407,6 +529,8 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     dirty.current = true;
     if (reduced) {
       endGesture();
+      elastic.current.duration = 0;
+      setStrain({side: 'first', x: 0, y: 0});
       if (motion.current) {
         const active = motion.current;
         motion.current = null;
@@ -423,24 +547,39 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
 
   const paths = useMemo(() => contactContourPaths(picture.frame), [picture.frame]);
   const neck = useMemo(() => picture.frame.join > 0 || picture.frame.bridge ? contactNeckWidth(picture.frame) : 0, [picture.frame]);
-  const busy = picture.mode === 'opening' || picture.mode === 'fusing';
+  const busy = picture.mode === 'opening' || picture.mode === 'fusing' || picture.mode === 'recalling';
+  const reveal = picture.reveal ?? (picture.mode === 'separate' ? 1 : 0);
+  const contentReady = picture.mode === 'separate' || (picture.mode === 'opening' && reveal > .65);
   const isFused = picture.mode === 'fused';
-  const visibleControls = picture.mode === 'separate' ? ['first', 'second'] as const : isFused ? ['fused'] as const : [];
-  const chamber = picture.content ?? picture.frame[picture.owner];
-  const contentWidth = chamber.rx * 1.64 * camera.scale;
+  const mirrored = picture.frame.first.x > picture.frame.second.x;
+  // Ease the parameter area in with its owner so the controls below the
+  // stage do not jump by two rows when a gesture completes.
+  const showPair = picture.mode === 'separate' || picture.mode === 'opening' && picture.growth > .75 ||
+    picture.mode === 'recalling' && picture.growth > .61 || picture.mode === 'fusing' && picture.growth > .67;
+  const panel = picture.mode === 'opening' ? phase(picture.growth, .75, 1)
+    : picture.mode === 'recalling' ? phase(picture.growth, .61, .99)
+    : picture.mode === 'fusing' ? phase(picture.growth, .67, 1)
+    : 1;
+  const visibleControls = showPair
+    ? mirrored ? ['second', 'first'] as const : ['first', 'second'] as const
+    : isFused ? ['fused'] as const : [];
+  const sizeLabel = language === 'zh-CN' ? '大小' : 'Size';
+  const softnessLabel = language === 'zh-CN' ? '形变幅度' : 'Deformation';
+  const chamber = picture.frame.second;
+  const contentWidth = chamber.rx * 1.72 * camera.scale;
   const targets: {body: ContactSide; side: MoveTarget; path: string}[] = [];
   if (picture.mode === 'separate') {
     if (paths[0]) targets.push({body: 'first', side: 'first', path: paths[0]});
     if (paths[1]) targets.push({body: 'second', side: 'second', path: paths[1]});
   } else {
-    const path = paths[paths.length === 2 && picture.owner === 'second' ? 1 : 0];
+    const path = paths[0];
     const side = picture.mode === 'single' ? 'single' : picture.mode === 'fused' || picture.mode === 'fusing' ? 'fused' : picture.owner;
     if (path) targets.push({body: picture.owner, side, path});
   }
   const titleStyle = {
     left: camera.width / 2 + (chamber.x - WIDTH / 2) * camera.scale,
-    top: camera.height / 2 + (chamber.y - chamber.ry * .115 - HEIGHT / 2) * camera.scale,
-    width: contentWidth,
+    top: camera.height / 2 + (chamber.y - chamber.ry * .236 - HEIGHT / 2) * camera.scale,
+    width: contentWidth, opacity: reveal, visibility: reveal > 0 ? undefined : 'hidden',
   } as CSSProperties;
   const fieldLabel = language === 'zh-CN' ? '预览文字' : 'Preview text';
 
@@ -458,7 +597,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
           event.preventDefault();
           event.stopPropagation();
         }}
-        onPointerMove={moveGesture}
+        onPointerLeave={leaveLight} onPointerMove={moveGesture}
         onPointerUp={finishGesture}
         onPointerCancel={event => {if (gesture.current?.id === event.pointerId) endGesture();}}
         onLostPointerCapture={event => {if (gesture.current?.id === event.pointerId) endGesture();}}>
@@ -484,32 +623,38 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
             data-contact-target={side} data-contact-body={body} style={{clipPath:`path('${path}')`}}
             onPointerDown={event => startGesture(event, side)} onKeyDown={event => keyboard(event, side)}
             onClick={event => {
-              if (event.detail === 0 && (side === 'single' || side === 'fused')) activateSurface();
+              if (!busy && event.detail === 0) activateSurface(side);
             }}/>)}
         </div>
         <div ref={contentRegion} inert={!contentReady} data-contact-content data-contact-content-ready={contentReady}
           className="budding-contact-copy" style={titleStyle}>
-          {children}
           <label className="budding-contact-field">
             <span className="visually-hidden">{fieldLabel}</span>
-            <input type="text" className="budding-contact-input" placeholder={fieldLabel}/>
+            <input type="text" className="budding-contact-input" placeholder={placeholder}
+              onFocus={event => {
+                if (selection.current) event.currentTarget.setSelectionRange(...selection.current);
+                selection.current = null;
+              }}/>
           </label>
         </div>
       </section>
     </div>
-    {visibleControls.length > 0 && <div className="budding-contact-controls" data-fused={isFused}>
-      {visibleControls.map(side => {
-        const index = side === 'first' ? 0 : 1;
-        return <div key={side} className="budding-contact-size" data-size-slot={side} role="group" lang="en"
-          aria-label={shapeLabels[side]}>
-          <GlassSlider id={`contact-size-${side}`} clock={clock} label="Size" ariaLabel={`${shapeLabels[side]} size`}
-            value={side === 'fused' ? fusedSize : sizes[index]} {...CONTACT_SIZE_RANGE} precision={2}
-            onChange={value => changeSize(side, value)}/>
-          {side !== 'fused' && <GlassSlider id={`contact-deformation-${side}`} clock={clock} label="Deformation"
-            ariaLabel={`${shapeLabels[side]} deformation`} value={deformations[index]} min={0} max={1} step={.05} precision={2}
-            onChange={value => setDeformations(current => index === 0 ? [value, current[1]] : [current[0], value])}/>}
-        </div>;
-      })}
+    {visibleControls.length > 0 && <div className="budding-contact-shelf" inert={busy}
+      style={{gridTemplateRows: `${panel}fr`, opacity: phase(panel, .26, 1), overflow: busy ? 'clip' : undefined}}>
+      <div className="budding-contact-controls" data-fused={isFused}>
+        {visibleControls.map(side => {
+          const index = side === 'first' ? 0 : 1;
+          return <div key={side} className="budding-contact-size" data-size-slot={side} role="group" lang={language}
+            aria-label={shapeLabels[language][side]}>
+            <GlassSlider id={`contact-size-${side}`} clock={clock} locale={language} label={sizeLabel} ariaLabel={`${shapeLabels[language][side]} ${sizeLabel.toLowerCase()}`}
+              value={side === 'fused' ? fusedSize : sizes[index]} {...CONTACT_SIZE_RANGE} precision={2}
+              onChange={value => changeSize(side, value)}/>
+            {side !== 'fused' && <GlassSlider id={`contact-deformation-${side}`} clock={clock} locale={language} label={softnessLabel}
+              ariaLabel={`${shapeLabels[language][side]} ${softnessLabel.toLowerCase()}`} value={deformations[index]} min={0} max={1} step={.05} precision={2}
+              onChange={value => setDeformations(current => index === 0 ? [value, current[1]] : [current[0], value])}/>}
+          </div>;
+        })}
+      </div>
     </div>}
   </div>;
 });

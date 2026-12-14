@@ -9,7 +9,9 @@ export const CONTACT_SIZES: ContactSizes = [1, 1];
 export const CONTACT_SIZE_RANGE = {min: .66, max: 1.12, step: .02};
 export const CONTACT_DEFORMATIONS: ContactDeformations = [.62, .62];
 export const CONTACT_REPLAY_MS = 3000;
-export const CONTACT_FUSION_MS = 640;
+export const CONTACT_OPEN_MS = 1080;
+export const CONTACT_RETURN_MS = 940;
+export const CONTACT_FUSION_MS = 730;
 export const CONTACT_RELEASE_MS = 330;
 
 const width = 1000, height = 560, inset = 14;
@@ -42,29 +44,32 @@ function direction(from: Point, to: Point, side: ContactSide) {
   };
 }
 
-function orderedLobes(sizes: ContactSizes, gap: number, anchor?: Point, owner: ContactSide = 'first'): BuddingContactFrame {
+function orderedLobes(sizes: ContactSizes, gap: number, anchor?: Point): BuddingContactFrame {
   const a = sizeValue(sizes[0]), b = sizeValue(sizes[1]);
   const first = {x: 0, y: 280, rx: 150 * a, ry: 150 * a, exponent: 2};
   const second = {x: 0, y: 280, rx: 255 * b, ry: 210 * b, exponent: 3.2};
   const breadth = (first.rx + second.rx) * 2;
   const spacing = Math.min(gap, width - 2 * inset - breadth);
   const secondOffset = first.rx * 2 + spacing + second.rx;
-  const anchorOffset = owner === 'first' ? first.rx : secondOffset;
-  const left = clamp(anchor ? anchor.x - anchorOffset : 512.5 - (breadth + spacing) / 2, inset, width - inset - breadth - spacing);
+  // Open into the available space. The dragged sphere is always the mother,
+  // even when it came from the right-hand chamber.
+  const mirror = anchor && anchor.x > width / 2;
+  const left = clamp(anchor ? (mirror ? width - anchor.x : anchor.x) - first.rx : 512.5 - (breadth + spacing) / 2, inset, width - inset - breadth - spacing);
   const maxY = Math.max(first.ry, second.ry);
   first.x = left + first.rx;
   second.x = left + secondOffset;
+  if (mirror) { first.x = width - first.x; second.x = width - second.x; }
   first.y = second.y = clamp(anchor?.y ?? 280, inset + maxY, height - inset - maxY);
   return {first, second, join: 0};
 }
 
 export function contactSingleFrame(): BuddingContactFrame {
-  const sphere = {x: 500, y: 280, rx: 150, ry: 150, exponent: 2};
-  return {first: sphere, second: sphere, single: 'second', join: 0};
+  const sphere = contactRestingFrame(CONTACT_SIZES).first;
+  return {first: sphere, second: sphere, single: 'first', join: 0};
 }
 
-export function contactRestingFrame(sizes: ContactSizes, anchor?: Point, owner?: ContactSide): BuddingContactFrame {
-  return orderedLobes(sizes, 74, anchor, owner);
+export function contactRestingFrame(sizes: ContactSizes, anchor?: Point): BuddingContactFrame {
+  return orderedLobes(sizes, 74, anchor);
 }
 
 function lobeBetween(a: BuddingContactLobe, b: BuddingContactLobe, u: number): BuddingContactLobe {
@@ -79,34 +84,52 @@ function lobeBetween(a: BuddingContactLobe, b: BuddingContactLobe, u: number): B
   };
 }
 
-/** A single carrier grows a second lobe from its interior. The final closed
- * silhouettes stay still while the connection narrows to zero. */
+// Each time window is a cubic Bézier with control ordinates 0, 0, 1, 1.
+export const phase = (t: number, start: number, end: number) => ease((t - start) / (end - start));
+
+/** Grow the chamber out of the near surface of the mother. The cap starts
+ * entirely inside the sphere. The wide waist and both settled silhouettes
+ * use the original showcase composition before the final pinch. */
 export function contactOpeningFrame(progress: number, sizes: ContactSizes, seed: BuddingContactFrame, owner: ContactSide): BuddingContactFrame {
   if (progress <= 0) return seed;
-  const joined = orderedLobes(sizes, 55, seed[owner], owner);
-  const gap = joined.second.x - joined.second.rx - joined.first.x - joined.first.rx;
-  const critical = 2 * gap;
+  const source = seed[owner];
+  const rest = contactRestingFrame(sizes, source);
+  const sign = Math.sign(rest.second.x - rest.first.x);
+  const stretch = (Math.abs(rest.second.x - rest.first.x) - rest.first.rx - rest.second.rx - 55) / 2;
+  const joined = {
+    first: {...rest.first, x: rest.first.x + sign * stretch},
+    second: {...rest.second, x: rest.second.x - sign * stretch},
+  };
+  const critical = 110;
   if (progress < narrowFrom) {
-    const u = ease(progress / narrowFrom);
-    const budding = otherContactSide(owner);
-    const source = seed[owner];
-    const seedBud = {x: source.x, y: source.y, rx: 1, ry: 1, exponent: 2};
-    return {
-      ...joined,
-      [owner]: lobeBetween(source, joined[owner], u),
-      [budding]: lobeBetween(seedBud, joined[budding], u),
-      join: (critical + 50) * u,
+    const bud = phase(progress, .055, narrowFrom);
+    const reach = phase(progress, .06, .57);
+    const strain = phase(progress, 0, .095) * (1 - phase(progress, .095, .245));
+    const pull = phase(progress, .13, .325) * (1 - phase(progress, .325, .62));
+    const body = lobeBetween(source, joined.first, phase(progress, 0, .56));
+    const stretchX = 1 - .033 * strain + .044 * pull;
+    const first = {...body, rx: body.rx * stretchX, ry: body.ry / stretchX};
+    const initialRadius = Math.min(source.rx * .29, 42);
+    const rx = mix(initialRadius, joined.second.rx, bud);
+    const ry = mix(initialRadius, joined.second.ry, bud);
+    const gap = mix(-2.5 * initialRadius, 55, reach);
+    const second = {
+      x: first.x + sign * (first.rx + rx + gap), y: first.y, rx, ry,
+      exponent: mix(2, joined.second.exponent, phase(progress, .255, .63)),
     };
+    return {first, second, join: 160 * phase(progress, .075, .53)};
   }
   if (progress < splitAt) {
-    const u = ease((progress - narrowFrom) / (splitAt - narrowFrom));
-    return {...joined, join: mix(critical + 50, critical, u)};
+    const u = phase(progress, narrowFrom, splitAt);
+    return {...joined, join: mix(160, critical, u)};
   }
-  const released = contactRestingFrame(sizes, seed[owner], owner);
-  const u = ease((progress - splitAt) / (1 - splitAt));
+  const u = phase(progress, splitAt, 1);
+  const recoil = phase(progress, splitAt, .935) * (1 - phase(progress, .935, 1));
+  const first = lobeBetween(joined.first, rest.first, u);
+  const second = lobeBetween(joined.second, rest.second, u);
   return {
-    first: lobeBetween(joined.first, released.first, u),
-    second: lobeBetween(joined.second, released.second, u),
+    first: {...first, x: first.x - sign * 3.8 * recoil},
+    second: {...second, x: second.x + sign * 3.3 * recoil},
     join: critical * (1 - u),
   };
 }
@@ -225,11 +248,8 @@ function nearestOpposed(first: BuddingContactLobe, second: BuddingContactLobe) {
 
 export function createContactFusion(frame: BuddingContactFrame, owner: ContactSide) {
   const {a, b} = nearestOpposed(frame.first, frame.second);
-  const area = frame.first.rx * frame.first.ry + frame.second.rx * frame.second.ry;
-  const shape = {
-    x: frame[owner].x, y: frame[owner].y, exponent: 2.18,
-    rx: Math.min(313, Math.sqrt(area * 1.18)), ry: Math.min(240, Math.sqrt(area / 1.18)),
-  };
+  const r = frame.first.rx;
+  const shape = {x: frame[owner].x, y: frame[owner].y, exponent: 2, rx: r, ry: r};
   return {frame, owner, a, b, base: {...frame, [owner]: shape, single: owner}};
 }
 
@@ -267,20 +287,47 @@ export function contactFusionFrame(fusion: Fusion, progress: number, target: Poi
   const missing = gap - projectedSeparation({moving: openCarrier, still: openPassive}, axis);
   if (missing > .05) openCarrier = centreWithinField(openCarrier, along(openCarrier, axis, missing));
 
-  const u = ease((progress - .37) / .63);
-  const carrier = lobeBetween(openCarrier, end[owner], u);
-  const passive = lobeBetween(openPassive, {...end[owner], rx: 1, ry: 1}, u);
+  // The shoulder is absorbed first. The far end follows, rounding off as
+  // the carrier receives the volume. One small overshoot settles to a circle.
+  const receive = phase(progress, .22, .91);
+  const flow = phase(progress, .32, .91);
+  const swell = phase(progress, .20, .71) - phase(progress, .71, 1);
+  const body = lobeBetween(openCarrier, end[owner], receive);
+  const carrier = {...body, rx: body.rx * (1 + .092 * swell), ry: body.ry * (1 + .072 * swell)};
+  const passive = lobeBetween(openPassive, {...end[owner], rx: 1, ry: 1}, flow);
   const first = owner === 'first' ? carrier : passive;
   const second = owner === 'second' ? carrier : passive;
   const normalA = direction(frame.first, a, 'second'), normalB = direction(frame.second, b, 'first');
   const edgeA = along(first, normalA, contactLobeRadius(first, normalA.x, normalA.y));
   const edgeB = along(second, normalB, contactLobeRadius(second, normalB.x, normalB.y));
-  const bridgeAxis = direction(edgeA, edgeB, 'second'), centre = between(edgeA, edgeB, .5);
-  const radius = (.8 + 41 * ease(progress / .49)) * (1 - ease((progress - .69) / .26));
+  const bridgeAxis = direction(a, b, 'second'), centre = between(edgeA, edgeB, .5);
+  const radius = (1.0 + 52 * phase(progress, 0, .39)) * (1 - phase(progress, .39, .6));
   return {
-    first, second, join: 0, separation: axis,
-    bridge: radius > .01 ? {...centre, nx: bridgeAxis.x, ny: bridgeAxis.y, halfLength: bridgeAxis.distance / 2 + 6, radius} : undefined,
+    first, second, join: 115 * phase(progress, .32, .64) * (1 - phase(progress, .68, .91)), separation: axis,
+    bridge: radius > .01 ? {...centre, nx: bridgeAxis.x, ny: bridgeAxis.y, halfLength: Math.min(5, bridgeAxis.distance / 2), radius} : undefined,
   };
+}
+
+/** Find tangency on the actual approach line, including after diagonal
+ * dragging. A tap leaves the mother in place and recalls only the chamber. */
+export function createRecall(frame: BuddingContactFrame) {
+  const {first, second} = frame;
+  let low = 0, high = 1;
+  for (let i = 0; i < 18; i++) {
+    const t = (low + high) / 2;
+    const moving = {...second, ...between(second, first, t)};
+    if (contactAxis(moving, first, 'second').gap > separation) low = t;
+    else high = t;
+  }
+  const arrival = {...second, ...between(second, first, low)};
+  const {axis} = contactAxis(arrival, first, 'second');
+  return {frame, fusion: createContactFusion({first, second: arrival, join: 0, separation: opposite(axis)}, 'first')};
+}
+
+export function recallFrame(recall: ReturnType<typeof createRecall>, progress: number) {
+  const {frame, fusion} = recall;
+  if (progress < .26) return contactInterpolate(frame, fusion.frame, progress / .26);
+  return contactFusionFrame(fusion, (progress - .26) / .74, frame.first);
 }
 
 export function contactInterpolate(from: BuddingContactFrame, to: BuddingContactFrame, progress: number): BuddingContactFrame {

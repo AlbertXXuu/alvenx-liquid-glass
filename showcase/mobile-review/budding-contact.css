@@ -40,13 +40,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.budding-contact-hit:is([data-contact-target="single"], [data-contact-target="fused"]) {
+.budding-contact-hit:is([data-contact-target="first"], [data-contact-target="single"], [data-contact-target="fused"]) {
   cursor: pointer;
 }
 
-.budding-contact-hit[data-contact-target="single"] {
-  touch-action: pan-y pinch-zoom;
-}
+.budding-contact-hit[aria-disabled="true"] { cursor: default; }
 
 .budding-contact-viewport[data-contact-dragging="true"] .budding-contact-hit {
   cursor: grabbing;
@@ -69,96 +67,46 @@
 .budding-contact-copy {
   position: absolute;
   z-index: 3;
-  display: grid;
-  justify-items: center;
-  gap: clamp(4px, 1.2vw, 12px);
-  max-inline-size: 340px;
+  width: 100%;
   transform: translate(-50%, -50%);
   container: contact-content / inline-size;
   color: var(--ax-content, #293451);
-  text-align: center;
   pointer-events: none;
 }
 
-.budding-contact-copy[data-contact-content-ready="false"] {
-  visibility: hidden;
-}
-
-.budding-contact-copy h3 {
-  display: inline-block;
-  margin: 0;
-  font-size: clamp(12px, 2.5vw, 30px);
-  font-size: clamp(12px, 12cqi, clamp(12px, 2.5vw, 30px));
-  line-height: 1.15;
-  text-wrap: balance;
-  font-weight: 500;
-  letter-spacing: -.025em;
-  pointer-events: auto;
-  user-select: text;
-  -webkit-user-select: text;
-}
-
 .budding-contact-copy > label {
-  width: min(100%, 232px);
-  min-width: 0;
+  display: block;
   pointer-events: auto;
 }
+
+.budding-contact-copy[inert] > label { pointer-events: none; }
 
 .budding-contact-input {
-  --contact-field-line: rgb(51 75 125 / .62);
-  --contact-field-line-size: 100% 1px;
-  --contact-field-line-offset: 100%;
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: var(--ax-control-height, 44px);
-  padding: 0 clamp(4px, 1vw, 12px);
+  padding: 0 5%;
   border: 0;
-  border-radius: 0;
-  background: linear-gradient(var(--contact-field-line), var(--contact-field-line)) center
-    var(--contact-field-line-offset) / var(--contact-field-line-size) no-repeat;
+  background: transparent;
   color: inherit;
-  font-size: 14px;
-  line-height: 1.55;
+  font: inherit;
+  font-size: clamp(16px, 10cqi, 30px);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -.025em;
   text-align: center;
+  caret-color: #3357ad;
+  text-overflow: ellipsis;
 }
 
-.budding-contact-input::placeholder {
-  color: #465a7d;
-  opacity: 1;
-}
-
+.budding-contact-input::placeholder { color: #344465; opacity: 1; }
 .budding-contact-input:focus {
-  --contact-field-line: #3357ad;
-  --contact-field-line-size: 100% 2px;
   outline: 0;
-}
-
-@container contact-content (width < 96px) {
-  .budding-contact-copy h3 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
-  .budding-contact-copy > :has(h3) {
-    position: absolute;
-    inset: 0 auto auto 0;
-    pointer-events: none;
-  }
-
-  .budding-contact-input {
-    --contact-field-line-size: 62% 1px;
-    --contact-field-line-offset: calc(100% - 3px);
-  }
-
-  .budding-contact-input:focus {
-    --contact-field-line-size: 62% 2px;
-  }
+  text-overflow: clip;
+  background: linear-gradient(90deg, transparent, rgb(56 81 155 / 60%), transparent)
+    center bottom / 96% 1.5px no-repeat;
 }
 
 .budding-contact-fallback {
@@ -172,12 +120,16 @@
   pointer-events: none;
 }
 
+.budding-contact-shelf { display: grid; }
+
 .budding-contact-controls {
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px clamp(10px, 5vw, 80px);
   width: min(90%, 790px);
-  margin: 14px auto 0;
+  margin: 0 auto;
+  padding-top: 14px;
 }
 
 .budding-contact-size {
@@ -207,10 +159,6 @@
   .budding-contact-size .parameter-label { padding-inline-start: 2px; }
   .alvenx-design .budding-contact-size .parameter-number-glass { width: 56px; }
   .alvenx-design .budding-contact-size .parameter-number-glass > .field-hit { padding-inline: 7px; }
-}
-
-@media (any-pointer: coarse) {
-  .budding-contact-input { font-size: 16px; }
 }
 
 @media(forced-colors: active) {

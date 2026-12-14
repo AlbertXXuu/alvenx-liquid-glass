@@ -36,11 +36,11 @@ function dentOffset(lobe: BuddingContactLobe, nx: number, ny: number, radial?: n
   const depth = Math.min(dent.depth, .28 * Math.min(rx, ry));
   const plane = undeformedSupport(lobe, dent.x, dent.y) - depth;
   const excess = (radial ?? radialExtent(lobe, nx, ny)) - plane / facing;
-  const blend = .48 * depth;
-  const t = Math.max(0, Math.min(1, excess / blend));
+  const blend = .72 * depth;
+  const t = Math.max(0, Math.min(1, .5 + .5 * excess / blend));
   // This cap is flat through the contact and matches the free surface
   // through its second derivative where the contact ends.
-  const compression = excess >= blend ? excess : blend * t ** 3 * (6 + t * (-8 + 3 * t));
+  const compression = excess >= blend ? excess : blend * t ** 3 * (2 - t);
   const shoulder = smoothC2((facing - .22) / .20) * (1 - smoothC2((facing - .52) / .29));
   return compression * smoothC2((facing - .22) / .12) - depth * .16 * shoulder;
 }
@@ -82,11 +82,11 @@ export function contactLobeDistance(lobe: BuddingContactLobe, x: number, y: numb
   let dx = x - lobe.x, dy = y - lobe.y;
   if (lobe.dent && lobe.dent.depth > 0) {
     const radial = Math.hypot(dx, dy), inner = Math.min(rx, ry);
-    if (radial > .18 * inner) {
+    if (radial > .28 * inner) {
       const offset = dentOffset(lobe, dx / radial, dy / radial);
       // Retain the zero slope of the optical dome near the lobe centre.
       // The envelope is fully active before the deepest permitted edge.
-      const scale = 1 + offset * smoothC2((radial / inner - .18) / .24) / radial;
+      const scale = 1 + offset * smoothC2((radial / radialExtent(lobe, dx / radial, dy / radial) - .35) / .36) / radial;
       dx *= scale; dy *= scale;
     }
   }
@@ -106,23 +106,20 @@ function joinedDistance(a: number, b: number, join: number) {
   return b + (a - b) * h - join * h * (1 - h);
 }
 
-function bridgeDistance(bridge: ContactBridge, x: number, y: number) {
-  const dx = x - bridge.x, dy = y - bridge.y;
-  const along = Math.max(-bridge.halfLength, Math.min(bridge.halfLength, dx * bridge.nx + dy * bridge.ny));
-  return Math.hypot(dx - along * bridge.nx, dy - along * bridge.ny) - bridge.radius;
+/** Blend the two original surfaces along the normal at contact. The finite
+ * transverse support starts at the touch point. A third convex primitive
+ * would produce a bright isolated bead between the two moving highlights. */
+function localJoin(bridge: ContactBridge, x: number, y: number) {
+  const across = Math.abs((y - bridge.y) * bridge.nx - (x - bridge.x) * bridge.ny);
+  const falloff = 1 - smoothC2(across / (2.4 * bridge.radius));
+  return (4.2 * bridge.halfLength + 1.5 * bridge.radius) * falloff;
 }
 
 export function contactDistance(frame: BuddingContactFrame, x: number, y: number) {
   if (frame.single) return contactLobeDistance(frame[frame.single], x, y);
   const a = contactLobeDistance(frame.first, x, y), b = contactLobeDistance(frame.second, x, y);
-  const bodies = joinedDistance(a, b, frame.join);
-  const { bridge } = frame;
-  if (!bridge || bridge.radius <= 0) return bodies;
-  const liquid = bridgeDistance(bridge, x, y);
-  const blend = Math.min(18, .42 * bridge.radius);
-  // The bridge rounds only its own intersections with the two surfaces.
-  const amount = Math.max(0, 1 - Math.abs(bodies - liquid) / blend);
-  return Math.min(bodies, liquid) - blend * amount ** 3 / 6;
+  const extra = frame.bridge && frame.bridge.radius > 0 ? localJoin(frame.bridge, x, y) : 0;
+  return joinedDistance(a, b, frame.join + extra);
 }
 
 export function contactContains(frame: BuddingContactFrame, x: number, y: number) {
@@ -160,7 +157,7 @@ export function contactNeckWidth(frame: BuddingContactFrame) {
   if (contactDistance(frame, section[0], section[1]) >= 0) return 0;
   // An active bridge measures its local band, even if a shoulder has already
   // started crossing this section during the return to a single volume.
-  const reach = bridge ? bridge.radius + Math.min(18, .42 * bridge.radius) / 6 :
+  const reach = bridge ? 2.4 * bridge.radius + frame.join :
     Math.max(frame.first.rx, frame.first.ry, frame.second.rx, frame.second.ry) + frame.join;
   const side = (sign: number) => {
     let inner = 0, outer = reach;
@@ -288,8 +285,7 @@ export function contactContourPaths(frame: BuddingContactFrame): string[] {
     const end = Math.abs(alignment) * bridge.halfLength;
     xStations.push(-end, 0, end);
     if (gap) xStations.push(gap.station);
-    // Bracket the rim from both sides. Sampling at exactly the capsule's zero
-    // line makes neighboring cells disagree as the bridge rotates in place.
+    // Straddle the bridge axis even before the growing waist spans a cell.
     addSamples(ySamples, [-1.5 * bridgeBreadth, -.45 * bridgeBreadth, 0, .45 * bridgeBreadth, 1.5 * bridgeBreadth]);
   } else {
     xStations.push(equalDistancePosition(frame, axis));

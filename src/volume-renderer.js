@@ -25,6 +25,14 @@ void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
 function contactFragment() {
   const start = FRAGMENT.indexOf('vec2 childCentre() {');
   const end = FRAGMENT.indexOf('// A C2 blend', start);
+  // Reuse the pearl shader's colour field, transmission and height normals.
+  // Only the draggable volume has a floating shadow and elongated softbox.
+  const shadow = FRAGMENT.indexOf('  float shadow =', end);
+  const outside = FRAGMENT.indexOf('  if (distance > aa)', shadow);
+  const specular = FRAGMENT.indexOf('  float focusedHighlight =', outside);
+  const fresnel = FRAGMENT.indexOf('  float fresnel =', specular);
+  const rim = FRAGMENT.indexOf('  vec2 towardLight =', fresnel);
+  const outer = FRAGMENT.indexOf('  // The narrow dark inner band', rim);
   return FRAGMENT.slice(0, start) + `
 uniform vec4 u_contact_first;
 uniform vec4 u_contact_second;
@@ -41,19 +49,19 @@ vec2 contactOffset(vec2 point, vec4 lobe, float exponent, vec4 dent) {
   if (dent.z <= 0.0) return offset;
   float radial = length(offset);
   float inner = min(lobe.z, lobe.w);
-  if (radial <= 0.18 * inner) return offset;
+  if (radial <= 0.28 * inner) return offset;
   vec2 direction = offset / radial;
   float facing = dot(direction, dent.xy);
   if (facing <= 0.22) return offset;
   vec2 power = pow(abs(direction) / lobe.zw, vec2(exponent));
   float radius = pow(power.x + power.y, -1.0 / exponent);
   float excess = radius - dent.w / facing;
-  float blend = 0.48 * dent.z;
-  float t = clamp(excess / blend, 0.0, 1.0);
-  float compression = excess >= blend ? excess : blend * t * t * t * (6.0 + t * (-8.0 + 3.0 * t));
+  float blend = 0.72 * dent.z;
+  float t = clamp(0.5 + 0.5 * excess / blend, 0.0, 1.0);
+  float compression = excess >= blend ? excess : blend * t * t * t * (2.0 - t);
   float shoulder = smoothC2((facing - 0.22) / 0.20) * (1.0 - smoothC2((facing - 0.52) / 0.29));
   float displacement = compression * smoothC2((facing - 0.22) / 0.12) - dent.z * 0.16 * shoulder;
-  return offset + direction * displacement * smoothC2((radial / inner - 0.18) / 0.24);
+  return offset + direction * displacement * smoothC2((radial / radius - 0.35) / 0.36);
 }
 
 float parentDistance(vec2 p) {
@@ -66,31 +74,25 @@ float childDistance(vec2 p) {
     u_contact_second.zw, u_contact_exponents.y);
 }
 
-float contactMinimum(float a, float b) {
-  if (u_contact_join <= 0.0) return min(a, b);
-  float h = clamp(0.5 + 0.5 * (b - a) / u_contact_join, 0.0, 1.0);
-  return mix(b, a, h) - u_contact_join * h * (1.0 - h);
-}
-
-vec2 bridgeOffset(vec2 p) {
-  vec2 offset = p - u_contact_bridge.xy;
-  vec2 axis = u_contact_bridge.zw;
-  float halfLength = u_contact_bridge_size.x;
-  return offset - axis * clamp(dot(offset, axis), -halfLength, halfLength);
-}
-
-float blendBridge(float bodies, float bridge) {
-  float blend = min(18.0, 0.42 * u_contact_bridge_size.y);
-  float amount = max(0.0, 1.0 - abs(bodies - bridge) / blend);
-  return min(bodies, bridge) - blend * amount * amount * amount / 6.0;
+// Same transverse shoulder and two-surface minimum as contactDistance.
+// The height and the silhouette therefore share one growing saddle.
+float contactMinimum(float a, float b, vec2 p) {
+  float k = u_contact_join;
+  float radius = u_contact_bridge_size.y;
+  if (radius > 0.0) {
+    vec2 offset = p - u_contact_bridge.xy;
+    float across = abs(offset.y * u_contact_bridge.z - offset.x * u_contact_bridge.w);
+    k += (4.2 * u_contact_bridge_size.x + 1.5 * radius) * (1.0 - smoothC2(across / (2.4 * radius)));
+  }
+  if (k <= 0.0) return min(a, b);
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
 }
 
 float sceneDistance(vec2 p) {
   if (u_contact_single > 1.5) return childDistance(p);
   if (u_contact_single > 0.5) return parentDistance(p);
-  float bodies = contactMinimum(parentDistance(p), childDistance(p));
-  if (u_contact_bridge_size.y <= 0.0) return bodies;
-  return blendBridge(bodies, length(bridgeOffset(p)) - u_contact_bridge_size.y);
+  return contactMinimum(parentDistance(p), childDistance(p), p);
 }
 
 float lobePotential(vec2 p, vec4 lobe, float exponent, vec4 dent) {
@@ -103,15 +105,39 @@ float interiorPotential(vec2 p) {
   float parent = lobePotential(p, u_contact_first, u_contact_exponents.x, u_contact_first_dent);
   if (u_contact_single > 0.5) return parent;
   float child = lobePotential(p, u_contact_second, u_contact_exponents.y, u_contact_second_dent);
-  float bodies = contactMinimum(-parent, -child);
-  float radius = u_contact_bridge_size.y;
-  if (radius <= 0.0) return -bodies;
-  vec2 q = bridgeOffset(p) / radius;
-  float bridge = 0.5 * radius * (dot(q, q) - 1.0);
-  return -blendBridge(bodies, bridge);
+  return -contactMinimum(-parent, -child, p);
 }
 
-` + FRAGMENT.slice(end);
+` + FRAGMENT.slice(end, shadow) + `
+  float shadow = exp(-max(shadowDistance, 0.0) / 26.0);
+  float contact = exp(-max(distance, 0.0) / 8.0);
+  background = mix(background, vec3(0.50, 0.54, 0.79),
+    (0.14 * shadow + 0.035 * contact) * (1.0 - coverage));
+
+` + FRAGMENT.slice(outside, specular) + `
+  // Shape one long, soft reflection with the same half-vector on both
+  // lobes and the neck. Keep its centre below clipping at full gain.
+  vec2 highlight = (normal - halfway).xy;
+  vec2 strip = vec2(highlight.x + 0.25 * highlight.y, highlight.y - 0.25 * highlight.x);
+  float focusedHighlight = 0.58 * exp(-dot(strip * strip, vec2(20.0, 142.0)))
+    * smoothstep(0.65, 0.94, normal.z);
+` + FRAGMENT.slice(fresnel, rim) + `
+  // Blend in the incident studio direction so the rim stays directional
+  // even when the source travels over a chamber. Soften grazing changes.
+  vec2 incident = light.xy - 0.37 * castDirection;
+  float facing = dot(outward, incident) * inversesqrt(dot(incident, incident) + 0.015);
+  float incidence = max(0.0, facing);
+  float rimWidth = max(1.1, aa);
+  float thinEdge = exp(-pow(abs(distance + 0.8) / rimWidth, 2.0));
+  float innerEdge = exp(-pow(abs(distance + 2.4) / 1.2, 2.0));
+  float litEdge = (0.08 + 0.82 * incidence * incidence) * thinEdge;
+  float sourceShoulder = exp(-pow(abs(distance + 4.5) / 4.8, 2.0))
+    * pow(incidence, 3.0);
+  // A soft return inside the unlit edge follows the opposite light direction.
+  float focus = exp(-pow(abs(distance + 12.0) / 10.0, 2.0)) * pow(max(-facing, 0.0), 5.0);
+  surface = mix(surface, mix(reflected, vec3(1.0), 0.75),
+    0.235 * focus * specularGain * min(1.0, refraction));
+` + FRAGMENT.slice(outer);
 }
 
 /** @typedef {import('./budding-contact-geometry.js').BuddingContactFrame} BuddingContactFrame */
