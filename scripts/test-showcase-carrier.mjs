@@ -72,6 +72,31 @@ const mirrored = motion.contactOpeningFrame(1, [1, 1], right, 'first');
 assert(mirrored.first.x > mirrored.second.x);
 assert.equal(mirrored.first.x, 802);
 
+// A local bridge collapsing inside an already joined carrier used to leave
+// a horizontal ridge and a sharp tip for just a few frames. Probe the far
+// contour on both orientations more often than the video frame interval.
+for (const rest of [open, mirrored]) {
+  const sign = Math.sign(rest.first.x - rest.second.x);
+  const press = motion.contactPush(rest, 'second',
+    {x: rest.second.x + sign * 126, y: 280}, motion.CONTACT_DEFORMATIONS);
+  assert(press.fuse);
+  const fusion = motion.createContactFusion(press.frame, 'second');
+  for (let tick = 96; tick <= 124; tick++) {
+    const frame = motion.contactFusionFrame(fusion, tick / 200, press.frame.second);
+    const edge = offset => {
+      let lo = 0, hi = 500;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (geometry.contactContains(frame, frame.second.x + sign * mid, frame.second.y + offset)) lo = mid;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const tip = edge(0) - .5 * (edge(-6) + edge(6));
+    assert(Math.abs(tip) < .5, `Narrow ridge at ${tick / 2}% of fusion: ${tip}`);
+  }
+}
+
 for (const sizes of [[.66, .66], [1, 1], [1.12, 1.12]]) {
   let previous = Infinity;
   for (const growth of [.64, .7, .8, .84, .858, .86, .9, 1]) {

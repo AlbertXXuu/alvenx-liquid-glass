@@ -1,6 +1,8 @@
 /** Logical geometry shared by the volume shader, pointer hit testing and SVG fallback. */
 type ContactDent = Readonly<{ x: number; y: number; depth: number }>;
-type ContactBridge = Readonly<{ x: number; y: number; nx: number; ny: number; halfLength: number; radius: number }>;
+type ContactBridge = Readonly<{
+  x: number; y: number; nx: number; ny: number; halfLength: number; radius: number; weight?: number;
+}>;
 export type BuddingContactLobe = Readonly<{
   x: number; y: number; rx: number; ry: number; exponent: number; dent?: ContactDent;
 }>;
@@ -116,7 +118,7 @@ function joinedDistance(a: number, b: number, join: number) {
 function localJoin(bridge: ContactBridge, x: number, y: number) {
   const across = Math.abs((y - bridge.y) * bridge.nx - (x - bridge.x) * bridge.ny);
   const falloff = 1 - smoothC2(across / (2.4 * bridge.radius));
-  return (4.2 * bridge.halfLength + 1.5 * bridge.radius) * falloff;
+  return (4.2 * bridge.halfLength + 1.5 * bridge.radius) * (bridge.weight ?? 1) * falloff;
 }
 
 export function contactDistance(frame: BuddingContactFrame, x: number, y: number) {

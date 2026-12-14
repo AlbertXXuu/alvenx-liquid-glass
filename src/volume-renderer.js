@@ -43,7 +43,7 @@ uniform vec4 u_contact_first_dent;
 uniform vec4 u_contact_second_dent;
 uniform float u_contact_single;
 uniform vec4 u_contact_bridge;
-uniform vec2 u_contact_bridge_size;
+uniform vec3 u_contact_bridge_size;
 
 vec2 contactOffset(vec2 point, vec4 lobe, float exponent, vec4 dent) {
   vec2 offset = point - lobe.xy;
@@ -85,7 +85,8 @@ float contactMinimum(float a, float b, vec2 p) {
   if (radius > 0.0) {
     vec2 offset = p - u_contact_bridge.xy;
     float across = abs(offset.y * u_contact_bridge.z - offset.x * u_contact_bridge.w);
-    k += (4.2 * u_contact_bridge_size.x + 1.5 * radius) * (1.0 - smoothC2(across / (2.4 * radius)));
+    float amount = (4.2 * u_contact_bridge_size.x + 1.5 * radius) * u_contact_bridge_size.z;
+    k += amount * (1.0 - smoothC2(across / (2.4 * radius)));
   }
   if (k <= 0.0) return min(a, b);
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -178,7 +179,8 @@ function validContact(frame) {
   const { bridge } = frame;
   if (bridge && (!unit(bridge.nx, bridge.ny) ||
     ![bridge.x, bridge.y, bridge.halfLength, bridge.radius].every(Number.isFinite) ||
-    bridge.halfLength < 0 || bridge.radius < 0)) return false;
+    bridge.halfLength < 0 || bridge.radius < 0 ||
+    (bridge.weight !== undefined && (!Number.isFinite(bridge.weight) || bridge.weight < 0 || bridge.weight > 1)))) return false;
   return [frame.first, frame.second].every(lobe => lobe &&
     [lobe.x, lobe.y, lobe.rx, lobe.ry, lobe.exponent].every(Number.isFinite) &&
     lobe.rx > 0 && lobe.ry > 0 && lobe.exponent > 1 &&
@@ -754,7 +756,7 @@ export function createGlassPreview(canvas, variant) {
       gl.uniform4f(active.contact_second_dent, ...contactDentUniform(second));
       gl.uniform1f(active.contact_single, single === 'first' ? 1 : single === 'second' ? 2 : 0);
       gl.uniform4f(active.contact_bridge, bridge?.x ?? 0, bridge?.y ?? 0, bridge?.nx ?? 0, bridge?.ny ?? 0);
-      gl.uniform2f(active.contact_bridge_size, bridge?.halfLength ?? 0, bridge?.radius ?? 0);
+      gl.uniform3f(active.contact_bridge_size, bridge?.halfLength ?? 0, bridge?.radius ?? 0, bridge?.weight ?? 1);
     }
     variant?.writeUniforms(gl, active, next);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

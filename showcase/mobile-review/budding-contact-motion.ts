@@ -318,10 +318,17 @@ export function contactFusionFrame(fusion: Fusion, progress: number, target: Poi
   const bridgeAxis = owner === 'second' ? axis : opposite(axis);
   const centre = between(edgeA, edgeB, .5);
   const bridgeSpan = Math.abs((edgeB.x - edgeA.x) * bridgeAxis.x + (edgeB.y - edgeA.y) * bridgeAxis.y);
-  const radius = (1.25 + 59 * (1 - (1 - Math.min(1, progress / .32)) ** 3)) * (1 - phase(progress, .32, .6));
+  // Once contact spreads, keep its spatial footprint broad. Transfer
+  // the entire local contribution to the global blend, including the
+  // span term, so it cannot pinch into a ridge inside the merged body.
+  const radius = 1.25 + 59 * (1 - (1 - Math.min(1, progress / .32)) ** 3);
+  const transfer = phase(progress, .12, .55);
   return {
-    first, second, join: 115 * phase(progress, .12, .55) * (1 - phase(progress, .62, .91)), separation: axis,
-    bridge: radius > .01 ? {...centre, nx: bridgeAxis.x, ny: bridgeAxis.y, halfLength: Math.min(5, bridgeSpan / 2), radius} : undefined,
+    first, second, join: 115 * transfer * (1 - phase(progress, .62, .91)), separation: axis,
+    bridge: transfer < 1 ? {
+      ...centre, nx: bridgeAxis.x, ny: bridgeAxis.y,
+      halfLength: Math.min(5, bridgeSpan / 2), radius, weight: 1 - transfer,
+    } : undefined,
   };
 }
 
