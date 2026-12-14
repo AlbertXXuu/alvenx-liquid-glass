@@ -243,7 +243,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
 
   function settle(side: ContactSide) {
     const {frame: from, owner, overtravel} = latest.current;
-    const next = contactSettle(from, side, sizeState.current);
+    const next = contactSettle(from, side, sizeState.current, overtravel);
     if (!overtravel) {
       publish({...rear, frame: next, owner});
       return;
@@ -572,9 +572,10 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     : picture.mode === 'recalling' ? phase(picture.growth, .61, .99)
     : picture.mode === 'fusing' ? phase(picture.growth, .67, 1)
     : 1;
-  const visibleControls = showPair
-    ? mirrored ? ['second', 'first'] as const : ['first', 'second'] as const
-    : isFused ? ['fused'] as const : [];
+  // Mount the slider optics before the gesture. Mounting four glass
+  // controls on the pinch frame stalls both opening and reopening.
+  const controls = mirrored ? ['second', 'first', 'fused'] as const : ['first', 'second', 'fused'] as const;
+  const shelf = showPair || isFused ? panel : 0;
   const sizeLabel = language === 'zh-CN' ? '大小' : 'Size';
   const softnessLabel = language === 'zh-CN' ? '形变幅度' : 'Deformation';
   const chamber = picture.frame.second;
@@ -618,12 +619,19 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
           data-renderer={error ? 'simplified-contact-fallback' : undefined}>
           {(error || !painted) && <>
             <defs>
-              <radialGradient id={id} cx=".25" cy=".12" r=".9">
-                <stop stopColor="#FBFCFF"/><stop offset=".42" stopColor="#D9E5FC"/>
-                <stop offset=".76" stopColor="#E4DBF6"/><stop offset="1" stopColor="#BAC4E6"/>
+              <linearGradient id={id} x1="0" y1="0" x2=".18" y2="1">
+                <stop stopColor="#B2D4FA"/><stop offset=".44" stopColor="#CDDEFB"/>
+                <stop offset=".82" stopColor="#D2D8FA"/><stop offset="1" stopColor="#C2B7F0"/>
+              </linearGradient>
+              <radialGradient id={id + 'dome'} cx=".5" cy=".5" r=".5" fx=".38" fy=".31">
+                <stop stopColor="white" stopOpacity=".8"/><stop offset=".34" stopColor="white" stopOpacity=".47"/>
+                <stop offset=".9" stopColor="white" stopOpacity=".15"/><stop offset="1" stopColor="white" stopOpacity="0"/>
               </radialGradient>
             </defs>
-            {paths.map((path, index) => <path key={index} d={path} fill={`url(#${id})`} stroke="#9FAAD0" strokeWidth="2"/>)}
+            {paths.map((path, index) => <g key={index}>
+              <path d={path} fill={`url(#${id})`}/>
+              <path d={path} fill={`url(#${id}dome)`}/>
+            </g>)}
           </>}
           {targets.map(({body, side, path}) => <path key={body} d={path} className="budding-contact-focus"
             data-contact-focus={side} vectorEffect="non-scaling-stroke"/>)}
@@ -651,12 +659,14 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
         </div>
       </section>
     </div>
-    {visibleControls.length > 0 && <div className="budding-contact-shelf" inert={busy}
-      style={{gridTemplateRows: `${panel}fr`, opacity: phase(panel, .26, 1), overflow: busy ? 'clip' : undefined}}>
+    <div className="budding-contact-shelf" inert={busy || !shelf}
+      style={{gridTemplateRows: `${shelf}fr`, opacity: phase(shelf, .26, 1),
+        visibility: shelf ? undefined : 'hidden', overflow: busy || !shelf ? 'clip' : undefined}}>
       <div className="budding-contact-controls" data-fused={isFused}>
-        {visibleControls.map(side => {
+        {controls.map(side => {
           const index = side === 'first' ? 0 : 1;
           return <div key={side} className="budding-contact-size" data-size-slot={side} role="group" lang={language}
+            style={{display: (side === 'fused') === isFused ? undefined : 'none'}}
             aria-label={shapeLabels[language][side]}>
             <GlassSlider id={`contact-size-${side}`} clock={clock} locale={language} label={sizeLabel} ariaLabel={`${shapeLabels[language][side]} ${sizeLabel.toLowerCase()}`}
               value={side === 'fused' ? fusedSize : sizes[index]} {...CONTACT_SIZE_RANGE} precision={2}
@@ -667,6 +677,6 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
           </div>;
         })}
       </div>
-    </div>}
+    </div>
   </div>;
 });

@@ -15,7 +15,7 @@ export const CONTACT_FUSION_MS = 730;
 export const CONTACT_RELEASE_MS = 330;
 
 const width = 1000, height = 560, inset = 14;
-const splitAt = .86, narrowFrom = .64, separation = 1.8;
+const splitAt = .86, separation = 1.8;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const sizeValue = (value: number) => clamp(Number.isFinite(value) ? value : 1, CONTACT_SIZE_RANGE.min, CONTACT_SIZE_RANGE.max);
 const ease = (value: number) => {
@@ -87,51 +87,48 @@ function lobeBetween(a: BuddingContactLobe, b: BuddingContactLobe, u: number): B
 // Each time window is a cubic Bézier with control ordinates 0, 0, 1, 1.
 export const phase = (t: number, start: number, end: number) => ease((t - start) / (end - start));
 
-/** Grow the chamber out of the near surface of the mother. The cap starts
- * entirely inside the sphere. The wide waist and both settled silhouettes
- * use the original showcase composition before the final pinch. */
+/** The cap grows inside the sphere, then continues travelling as the waist
+ * thins. The two centres glide through the split without a stop or restart. */
 export function contactOpeningFrame(progress: number, sizes: ContactSizes, seed: BuddingContactFrame, owner: ContactSide): BuddingContactFrame {
   if (progress <= 0) return seed;
   const source = seed[owner];
   const rest = contactRestingFrame(sizes, source);
+  if (progress >= 1) return rest;
   const sign = Math.sign(rest.second.x - rest.first.x);
-  const stretch = (Math.abs(rest.second.x - rest.first.x) - rest.first.rx - rest.second.rx - 55) / 2;
-  const joined = {
-    first: {...rest.first, x: rest.first.x + sign * stretch},
-    second: {...rest.second, x: rest.second.x - sign * stretch},
+  const span = Math.abs(rest.second.x - rest.first.x) - rest.first.rx - rest.second.rx;
+  const initialRadius = Math.min(source.rx * .29, 42);
+  const bud = phase(progress, .025, .74);
+  const strain = phase(progress, 0, .09) * (1 - phase(progress, .09, .21));
+  const pull = phase(progress, .08, .36) * (1 - phase(progress, .36, .74));
+  const body = lobeBetween(source, rest.first, phase(progress, 0, .65));
+  const stretch = 1 - .027 * strain + .036 * pull;
+  const lead = 17 * phase(progress, 0, .52) * (1 - phase(progress, .52, .96));
+
+  // After the pinch, relax each body through a small area-preserving recoil.
+  const rebound = phase(progress, splitAt, .928) * (1 - phase(progress, .928, 1));
+  const scale = stretch - .017 * rebound, childScale = 1 - .009 * rebound;
+  const rx = mix(initialRadius, rest.second.rx, bud);
+  const ry = mix(initialRadius, rest.second.ry, bud);
+  const halfHeight = Math.max(body.ry / scale, ry / childScale);
+  const y = clamp(body.y, inset + halfHeight, height - inset - halfHeight);
+  const first = {...body, x: body.x + sign * lead, y, rx: body.rx * scale, ry: body.ry / scale};
+
+  // Overlap emergence and separation. Begin concentrically so even a tiny
+  // sphere dragged to the edge has no exposed cap in the first frame.
+  const gap = mix(-2.35 * initialRadius, 12, phase(progress, .04, .59))
+    + (span - 12) * phase(progress, .41, .98)
+    - (source.rx - 1.35 * initialRadius) * (1 - phase(progress, 0, .1));
+  const second = {
+    x: first.x + sign * (body.rx * stretch + rx + gap), y,
+    rx: rx * childScale, ry: ry / childScale,
+    exponent: mix(2, rest.second.exponent, phase(progress, .255, .68)),
   };
-  const critical = 110;
-  if (progress < narrowFrom) {
-    const bud = phase(progress, .055, narrowFrom);
-    const reach = phase(progress, .06, .57);
-    const strain = phase(progress, 0, .095) * (1 - phase(progress, .095, .245));
-    const pull = phase(progress, .13, .325) * (1 - phase(progress, .325, .62));
-    const body = lobeBetween(source, joined.first, phase(progress, 0, .56));
-    const stretchX = 1 - .033 * strain + .044 * pull;
-    const first = {...body, rx: body.rx * stretchX, ry: body.ry / stretchX};
-    const initialRadius = Math.min(source.rx * .29, 42);
-    const rx = mix(initialRadius, joined.second.rx, bud);
-    const ry = mix(initialRadius, joined.second.ry, bud);
-    const gap = mix(-2.5 * initialRadius, 55, reach);
-    const second = {
-      x: first.x + sign * (first.rx + rx + gap), y: first.y, rx, ry,
-      exponent: mix(2, joined.second.exponent, phase(progress, .255, .63)),
-    };
-    return {first, second, join: 160 * phase(progress, .075, .53)};
-  }
-  if (progress < splitAt) {
-    const u = phase(progress, narrowFrom, splitAt);
-    return {...joined, join: mix(160, critical, u)};
-  }
-  const u = phase(progress, splitAt, 1);
-  const recoil = phase(progress, splitAt, .935) * (1 - phase(progress, .935, 1));
-  const first = lobeBetween(joined.first, rest.first, u);
-  const second = lobeBetween(joined.second, rest.second, u);
-  return {
-    first: {...first, x: first.x - sign * 3.8 * recoil},
-    second: {...second, x: second.x + sign * 3.3 * recoil},
-    join: critical * (1 - u),
-  };
+
+  // At the axial saddle the blended distance is gap / 2 - join / 4.
+  // Approach zero with matching tangents while the gap keeps widening.
+  const join = mix(160 * phase(progress, .06, .51), 2 * gap, phase(progress, .50, splitAt))
+    * (1 - phase(progress, splitAt, 1));
+  return {first, second, join};
 }
 
 function support(lobe: BuddingContactLobe, axis: Point) {
@@ -191,28 +188,51 @@ export function contactPush(frame: BuddingContactFrame, side: ContactSide, targe
   if (overtravel === 0) {
     return {frame: {...frame, [side]: intended, separation: axis}, overtravel, threshold, fuse: false};
   }
-  const pressure = ease(overtravel / threshold);
+  const pressure = clamp(overtravel / threshold, 0, 1);
   const movingIndex = side === 'first' ? 0 : 1;
-  const pressedMoving = dent(intended, opposite(axis), .22 * pressure * clamp(deformations[movingIndex], 0, 1));
-  const pressedStill = dent(still, axis, .15 * pressure * clamp(deformations[1 - movingIndex], 0, 1));
-  const spacing = contactSpacing(pressedMoving, pressedStill, axis) + separation;
+  const amount = (index: number) => (index ? .185 : .269) * pressure * clamp(deformations[index], 0, 1);
+  const pressedMoving = dent(intended, opposite(axis), amount(movingIndex));
+  const pressedStill = dent(still, axis, amount(1 - movingIndex));
+  const film = mix(separation, .12, phase(pressure, 0, .26));
+  const spacing = contactSpacing(pressedMoving, pressedStill, axis) + film;
   const placement = placeApart(pressedMoving, pressedStill, axis, spacing);
   // Clamping may consume the available travel at a corner. Keep the last
   // unconstrained shape there and leave the usual fusion threshold available.
   const fits = projectedSeparation(placement, axis) >= spacing - .05;
-  const next = fits ? {...frame, [side]: placement.moving, [stillSide]: placement.still, separation: axis} : frame;
+  // Move the pair together if a bulging shoulder reaches the stage edge.
+  // Independent clamping here would change the separation or create overlap.
+  const shift = {x: 0, y: 0};
+  for (const lobe of [placement.moving, placement.still]) {
+    if (!lobe.dent) continue;
+    const guard = lobe.dent.depth;
+    for (const key of ['x', 'y'] as const) {
+      const radius = key === 'x' ? lobe.rx : lobe.ry;
+      const extent = key === 'x' ? width : height;
+      const direction = lobe[key] < extent / 2 ? -1 : 1;
+      const room = Math.min(lobe[key], extent - lobe[key]);
+      if (room >= radius + guard + inset) continue;
+      const edge = contactLobeSupport(lobe, key === 'x' ? direction : 0, key === 'y' ? direction : 0);
+      const push = Math.max(0, edge + inset - room);
+      if (push > Math.abs(shift[key])) shift[key] = -direction * push;
+    }
+  }
+  const move = (body: BuddingContactLobe) => ({...body, ...along(body, shift, 1)});
+  const next = fits ? {...frame, [side]: move(placement.moving), [stillSide]: move(placement.still), separation: axis} : frame;
   return {frame: next, overtravel, threshold, fuse: fits && overtravel >= threshold};
 }
 
-export function contactSettle(frame: BuddingContactFrame, side: ContactSide, sizes: ContactSizes): BuddingContactFrame {
+export function contactSettle(frame: BuddingContactFrame, side: ContactSide, sizes: ContactSizes, release = 0): BuddingContactFrame {
   const rest = contactRestingFrame(sizes);
   const stillSide = otherContactSide(side);
   const moving = centreWithinField(rest[side], frame[side]);
   const still = centreWithinField(rest[stillSide], frame[stillSide]);
   const {axis, gap} = contactAxis(moving, still, side);
-  const spacing = contactSpacing(moving, still, axis) + 5;
-  if (gap >= 5) return {...rest, [side]: moving, [stillSide]: still, separation: axis};
-  const placement = placeApart(moving, still, axis, spacing);
+  const recoil = Math.min(28, release * .55);
+  const freeGap = release ? Math.min(5, Math.max(0, gap, separation) + .2 * release) : 5;
+  if (gap >= freeGap + recoil) return {...rest, [side]: moving, [stillSide]: still, separation: axis};
+  const spacing = contactSpacing(moving, still, axis) + freeGap + recoil;
+  const partner = centreWithinField(still, along(still, axis, -.38 * recoil));
+  const placement = placeApart(moving, partner, axis, spacing);
   return projectedSeparation(placement, axis) < spacing - 1 ? rest : {
     ...rest, [side]: placement.moving, [stillSide]: placement.still, separation: axis,
   };
@@ -262,7 +282,7 @@ export function contactMoveFused(base: BuddingContactFrame, target: Point, size 
   return {...base, [owner]: carrier, single: owner, join: 0};
 }
 
-export function contactFusionFrame(fusion: Fusion, progress: number, target: Point): BuddingContactFrame {
+export function contactFusionFrame(fusion: Fusion, progress: number, target: Point, approach = 0): BuddingContactFrame {
   const {frame, owner, base, a, b} = fusion;
   const end = contactMoveFused(base, target);
   if (progress >= 1) return end;
@@ -276,22 +296,15 @@ export function contactFusionFrame(fusion: Fusion, progress: number, target: Poi
   const withDent = (shape: BuddingContactLobe, factor: number): BuddingContactLobe => ({
     ...shape, dent: shape.dent && factor > 0 ? {...shape.dent, depth: shape.dent.depth * factor} : undefined,
   });
-  // Keep a gap between the two shoulders as the bridge grows. Relax the
-  // local caps before bringing the convex bodies together so the shoulders
-  // cannot close around pockets beside the new bridge.
-  const remaining = 1 - ease((progress - .10) / .26);
-  let openCarrier = withDent(fromCarrier, remaining), openPassive = withDent(fromPassive, remaining);
-  const gap = contactSpacing(openCarrier, openPassive, axis) + separation;
-  const offset = Math.max(0, gap - projectedSeparation({moving: openCarrier, still: openPassive}, axis));
-  openPassive = centreWithinField(openPassive, along(openPassive, axis, -offset));
-  const missing = gap - projectedSeparation({moving: openCarrier, still: openPassive}, axis);
-  if (missing > .05) openCarrier = centreWithinField(openCarrier, along(openCarrier, axis, missing));
-
-  // The shoulder is absorbed first. The far end follows, rounding off as
-  // the carrier receives the volume. One small overshoot settles to a circle.
-  const receive = phase(progress, .22, .91);
-  const flow = phase(progress, .32, .91);
-  const swell = phase(progress, .20, .71) - phase(progress, .71, 1);
+  // The pressed lobes relax *into* each other while the bridge opens.
+  // Moving them apart to make space for the recovering caps creates a hitch.
+  const remaining = 1 - phase(progress, 0, .47);
+  const openCarrier = withDent(fromCarrier, remaining);
+  const openPassive = withDent(fromPassive, remaining);
+  const receive = phase(progress, .035, .91);
+  const t = clamp(progress / .91, 0, 1);
+  const flow = ease(t) + approach * t * (1 - t) ** 2;
+  const swell = phase(progress, .04, .66) - phase(progress, .66, 1);
   const body = lobeBetween(openCarrier, end[owner], receive);
   const carrier = {...body, rx: body.rx * (1 + .092 * swell), ry: body.ry * (1 + .072 * swell)};
   const passive = lobeBetween(openPassive, {...end[owner], rx: 1, ry: 1}, flow);
@@ -300,11 +313,15 @@ export function contactFusionFrame(fusion: Fusion, progress: number, target: Poi
   const normalA = direction(frame.first, a, 'second'), normalB = direction(frame.second, b, 'first');
   const edgeA = along(first, normalA, contactLobeRadius(first, normalA.x, normalA.y));
   const edgeB = along(second, normalB, contactLobeRadius(second, normalB.x, normalB.y));
-  const bridgeAxis = direction(a, b, 'second'), centre = between(edgeA, edgeB, .5);
-  const radius = (1.0 + 52 * phase(progress, 0, .39)) * (1 - phase(progress, .39, .6));
+  // Use the measured support normal. Subpixel endpoint errors amplify
+  // into large angular changes when a nearly invisible film collapses.
+  const bridgeAxis = owner === 'second' ? axis : opposite(axis);
+  const centre = between(edgeA, edgeB, .5);
+  const bridgeSpan = Math.abs((edgeB.x - edgeA.x) * bridgeAxis.x + (edgeB.y - edgeA.y) * bridgeAxis.y);
+  const radius = (1.25 + 59 * (1 - (1 - Math.min(1, progress / .32)) ** 3)) * (1 - phase(progress, .32, .6));
   return {
-    first, second, join: 115 * phase(progress, .32, .64) * (1 - phase(progress, .68, .91)), separation: axis,
-    bridge: radius > .01 ? {...centre, nx: bridgeAxis.x, ny: bridgeAxis.y, halfLength: Math.min(5, bridgeAxis.distance / 2), radius} : undefined,
+    first, second, join: 115 * phase(progress, .12, .55) * (1 - phase(progress, .62, .91)), separation: axis,
+    bridge: radius > .01 ? {...centre, nx: bridgeAxis.x, ny: bridgeAxis.y, halfLength: Math.min(5, bridgeSpan / 2), radius} : undefined,
   };
 }
 
@@ -321,21 +338,35 @@ export function createRecall(frame: BuddingContactFrame) {
   }
   const arrival = {...second, ...between(second, first, low)};
   const {axis} = contactAxis(arrival, first, 'second');
-  return {frame, fusion: createContactFusion({first, second: arrival, join: 0, separation: opposite(axis)}, 'first')};
+  // Match the chamber centre velocity on both sides of first touch.
+  const slope = Math.min(.86, 1.25 * (1 - low) / Math.max(low, .001));
+  const approach = slope * low / (1 - low) * .74 * .91 / .26;
+  return {frame, slope, approach, fusion: createContactFusion({first, second: arrival, join: 0, separation: opposite(axis)}, 'first')};
 }
 
 export function recallFrame(recall: ReturnType<typeof createRecall>, progress: number) {
   const {frame, fusion} = recall;
-  if (progress < .26) return contactInterpolate(frame, fusion.frame, progress / .26);
-  return contactFusionFrame(fusion, (progress - .26) / .74, frame.first);
+  if (progress < .26) {
+    const t = progress / .26;
+    const u = ease(t) - recall.slope * t ** 2 * (1 - t);
+    return {...frame, second: lobeBetween(frame.second, fusion.frame.second, u)};
+  }
+  return contactFusionFrame(fusion, (progress - .26) / .74, frame.first, recall.approach);
 }
 
 export function contactInterpolate(from: BuddingContactFrame, to: BuddingContactFrame, progress: number): BuddingContactFrame {
-  const u = ease(progress);
+  // The faces unload first, then the centres coast past rest and settle.
+  // Do not send negative indentation to the shader during the overshoot.
+  const strain = phase(progress, 0, .76);
+  const travel = 1.064 * phase(progress, 0, .74) - .064 * phase(progress, .74, 1);
+  const release = (a: BuddingContactLobe, b: BuddingContactLobe) => {
+    const shape = lobeBetween(a, b, strain);
+    return centreWithinField(shape, between(a, b, travel));
+  };
   return {
-    first: lobeBetween(from.first, to.first, u),
-    second: lobeBetween(from.second, to.second, u),
-    join: mix(from.join, to.join, u),
+    first: release(from.first, to.first),
+    second: release(from.second, to.second),
+    join: mix(from.join, to.join, strain),
     separation: from.separation ?? to.separation,
   };
 }

@@ -26,6 +26,47 @@ assert.equal(open.second.exponent, 3.2);
 const bud = motion.contactOpeningFrame(.23, [1, 1], sphere, sphere.single);
 assert(bud.second.x > bud.first.x && bud.second.rx < bud.first.rx);
 assert.equal(geometry.contactContourPaths(bud).length, 1);
+// At 40 ms intervals the chamber must keep travelling through pinch-off
+// and initial absorption. Checking only the shrinking neck misses a hold.
+const recall = motion.createRecall(open);
+for (let ms = 600; ms <= 920; ms += 40) {
+  const at = t => motion.contactOpeningFrame(t / motion.CONTACT_OPEN_MS, [1, 1], sphere, 'first');
+  assert(at(ms).second.x > at(ms - 40).second.x, 'Opening stalled at ' + ms);
+  assert(geometry.contactNeckWidth(at(ms)) <= geometry.contactNeckWidth(at(ms - 40)) + .02);
+}
+for (let ms = 200; ms <= 600; ms += 40) {
+  const at = t => motion.recallFrame(recall, t / motion.CONTACT_RETURN_MS);
+  assert(at(ms).second.x < at(ms - 40).second.x, 'Recall stalled at ' + ms);
+}
+
+for (const side of ['first', 'second']) {
+  const other = motion.otherContactSide(side);
+  const active = open[side], sign = Math.sign(open[other].x - active.x);
+  const pressure = motion.contactPush(open, side, {x: active.x + sign * (74 - 1.8 + 51 * .82), y: 280}, motion.CONTACT_DEFORMATIONS);
+  const pair = pressure.frame;
+  assert(!pressure.fuse);
+  assert.equal(geometry.contactContourPaths(pair).length, 2);
+  const clearance = pair.second.x - pair.first.x - geometry.contactLobeRadius(pair.first, 1, 0)
+    - geometry.contactLobeRadius(pair.second, -1, 0);
+  assert(clearance > 0 && clearance < .4);
+  for (const name of ['first', 'second']) {
+    const lobe = pair[name], direction = name === 'first' ? 1 : -1;
+    const near = geometry.contactLobeRadius(lobe, direction, 0);
+    const angle = .15;
+    const beside = geometry.contactLobeRadius(lobe, direction * Math.cos(angle), Math.sin(angle));
+    assert(near - beside * Math.cos(angle) > .001, 'Contact cut a flat face');
+    assert(near < lobe.rx - 10);
+    assert(geometry.contactLobeRadius(lobe, 0, 1) > lobe.ry + 4);
+    assert(Math.abs(geometry.contactLobeRadius(lobe, -direction, 0) - lobe.rx) < 1e-6);
+  }
+  const relaxed = motion.contactSettle(pair, side, [1,1], pressure.overtravel);
+  assert(relaxed.first.x < pair.first.x && relaxed.second.x > pair.second.x);
+  for (let ms = 0; ms < motion.CONTACT_RELEASE_MS; ms += 20) {
+    const frame = motion.contactInterpolate(pair, relaxed, ms / motion.CONTACT_RELEASE_MS);
+    assert.equal(geometry.contactContourPaths(frame).length, 2);
+  }
+}
+
 const right = motion.contactMoveFused(sphere, {x: 802, y: 251});
 const mirrored = motion.contactOpeningFrame(1, [1, 1], right, 'first');
 assert(mirrored.first.x > mirrored.second.x);

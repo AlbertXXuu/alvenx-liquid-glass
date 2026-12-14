@@ -32,17 +32,21 @@ function dentOffset(lobe: BuddingContactLobe, nx: number, ny: number, radial?: n
   const { dent, rx, ry } = lobe;
   if (!dent || dent.depth <= 0) return 0;
   const facing = nx * dent.x + ny * dent.y;
-  if (facing <= .22) return 0;
-  const depth = Math.min(dent.depth, .28 * Math.min(rx, ry));
-  const plane = undeformedSupport(lobe, dent.x, dent.y) - depth;
-  const excess = (radial ?? radialExtent(lobe, nx, ny)) - plane / facing;
-  const blend = .72 * depth;
-  const t = Math.max(0, Math.min(1, .5 + .5 * excess / blend));
-  // This cap is flat through the contact and matches the free surface
-  // through its second derivative where the contact ends.
-  const compression = excess >= blend ? excess : blend * t ** 3 * (2 - t);
-  const shoulder = smoothC2((facing - .22) / .20) * (1 - smoothC2((facing - .52) / .29));
-  return compression * smoothC2((facing - .22) / .12) - depth * .16 * shoulder;
+  if (facing <= -.85) return 0;
+  const size = Math.min(rx, ry);
+  const depth = Math.min(dent.depth, .28 * size);
+  // Distance back from the undeformed support point. A cubic cap leaves
+  // some curvature even at peak load and releases with two smooth derivatives.
+  const radius = radial ?? radialExtent(lobe, nx, ny);
+  const behind = Math.max(0, undeformedSupport(lobe, dent.x, dent.y) - radius * facing);
+  const u = Math.max(0, 1 - .30 * behind / depth);
+  const compression = u ** 3 * smoothC2((facing - .12) / .38) / Math.max(.32, facing);
+  // Move material out along the transverse shoulders. Keep the back pole
+  // fixed and broaden the response on the flatter, larger text chamber.
+  const side = 1 - facing * facing;
+  const spread = (.377 + .09 * (lobe.exponent - 2)) * Math.sqrt(depth / (.14 * size));
+  const shoulder = side * side * (1 + .9 * facing) * smoothC2((facing + .85) / .90);
+  return depth * (compression - spread * shoulder);
 }
 
 /** Distance from a lobe centre to its edge in a unit direction. */
@@ -267,7 +271,9 @@ export function contactContourPaths(frame: BuddingContactFrame): string[] {
   const bridgeReach = bridge ? bridge.radius + Math.abs(alignment) * bridge.halfLength : 0;
   const bridgeBreadth = bridge ? bridge.radius / Math.abs(alignment) : 0;
   const y = Math.max(Math.abs(firstV) + extent(frame.first, vx, vy), Math.abs(secondV) + extent(frame.second, vx, vy), bridgeBreadth);
-  const padding = frame.join / 2 + 8;
+  // The relaxed radii omit the displaced material beside the pressed cap.
+  // Include its maximum travel or the SVG trace can cut an open shoulder.
+  const padding = frame.join / 2 + 8 + Math.max(frame.first.dent?.depth ?? 0, frame.second.dent?.depth ?? 0);
   const left = Math.min(firstU - firstX, secondU - secondX, -bridgeReach) - padding;
   const right = Math.max(firstU + firstX, secondU + secondX, bridgeReach) + padding;
   const step = Math.max(8, (right - left) / 120, (y + padding) / 40);

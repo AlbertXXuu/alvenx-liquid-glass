@@ -33,6 +33,7 @@ function contactFragment() {
   const fresnel = FRAGMENT.indexOf('  float fresnel =', specular);
   const rim = FRAGMENT.indexOf('  vec2 towardLight =', fresnel);
   const outer = FRAGMENT.indexOf('  // The narrow dark inner band', rim);
+  const composite = FRAGMENT.indexOf('  gl_FragColor = vec4(clamp(mix(background', outer);
   return FRAGMENT.slice(0, start) + `
 uniform vec4 u_contact_first;
 uniform vec4 u_contact_second;
@@ -52,15 +53,17 @@ vec2 contactOffset(vec2 point, vec4 lobe, float exponent, vec4 dent) {
   if (radial <= 0.28 * inner) return offset;
   vec2 direction = offset / radial;
   float facing = dot(direction, dent.xy);
-  if (facing <= 0.22) return offset;
+  if (facing <= -0.85) return offset;
   vec2 power = pow(abs(direction) / lobe.zw, vec2(exponent));
   float radius = pow(power.x + power.y, -1.0 / exponent);
-  float excess = radius - dent.w / facing;
-  float blend = 0.72 * dent.z;
-  float t = clamp(0.5 + 0.5 * excess / blend, 0.0, 1.0);
-  float compression = excess >= blend ? excess : blend * t * t * t * (2.0 - t);
-  float shoulder = smoothC2((facing - 0.22) / 0.20) * (1.0 - smoothC2((facing - 0.52) / 0.29));
-  float displacement = compression * smoothC2((facing - 0.22) / 0.12) - dent.z * 0.16 * shoulder;
+  // Keep this response identical to dentOffset in budding-contact-geometry.
+  float behind = max(0.0, dent.w + dent.z - radius * facing);
+  float u = max(0.0, 1.0 - 0.30 * behind / dent.z);
+  float compression = u * u * u * smoothC2((facing - 0.12) / 0.38) / max(0.32, facing);
+  float side = 1.0 - facing * facing;
+  float spread = (0.377 + 0.09 * (exponent - 2.0)) * sqrt(dent.z / (0.14 * inner));
+  float shoulder = side * side * (1.0 + 0.9 * facing) * smoothC2((facing + 0.85) / 0.90);
+  float displacement = dent.z * (compression - spread * shoulder);
   return offset + direction * displacement * smoothC2((radial / radius - 0.35) / 0.36);
 }
 
@@ -137,7 +140,30 @@ float interiorPotential(vec2 p) {
   float focus = exp(-pow(abs(distance + 12.0) / 10.0, 2.0)) * pow(max(-facing, 0.0), 5.0);
   surface = mix(surface, mix(reflected, vec3(1.0), 0.75),
     0.235 * focus * specularGain * min(1.0, refraction));
-` + FRAGMENT.slice(outer);
+` + FRAGMENT.slice(outer, composite) + `
+  // At close range the two sides see each other instead of the studio.
+  // Attenuate the air/glass rim while keeping two independent silhouettes.
+  if (u_contact_single < 0.5 && u_contact_join < 25.0) {
+    float pressure = max(u_contact_first_dent.z, u_contact_second_dent.z);
+    float coupling = smoothstep(0.0, 4.0, pressure) * (1.0 - smoothstep(0.0, 25.0, u_contact_join));
+    if (coupling > 0.0) {
+      float a = parentDistance(p), b = childDistance(p);
+      float gap = a + b;
+      float reach = 14.0 + min(10.0, pressure * 0.42);
+      float film = coupling * (1.0 - smoothC2((max(a, b) - 0.5) / reach))
+        * (1.0 - smoothC2((gap - 0.5) / 20.0));
+      float bend = clamp((a - b) / (2.0 * reach), -1.0, 1.0);
+      vec2 axis = normalize(u_contact_second.xy - u_contact_first.xy);
+      // The broad wall reflections are opposite on either side of the
+      // film. Reuse the field and studio walls without another blur pass.
+      vec3 adjacent = mix(vec3(0.546, 0.682, 0.913), vec3(0.742, 0.660, 0.916),
+        0.5 + 0.25 * bend * dot(axis, light.xy));
+      vec3 tint = mix(environment(p), adjacent, min(0.4, 0.185 * specularGain));
+      surface = mix(surface, tint, film);
+      coverage = mix(coverage, 1.0, film * (1.0 - smoothstep(0.5, 3.0, gap)));
+    }
+  }
+` + FRAGMENT.slice(composite);
 }
 
 /** @typedef {import('./budding-contact-geometry.js').BuddingContactFrame} BuddingContactFrame */
