@@ -3,6 +3,8 @@ async page => {
   const browser = page.context().browser();
   const candidate = page;
   const storageKey = 'alvenx-design-showcase-v1';
+  // Add ?qa-reference=1 only when running against a pinned, persistent build.
+  const reference = new URL(page.url()).searchParams.get('qa-reference') === '1';
   const result = {
     url: page.url(), engine: browser.browserType().name(), version: browser.version(),
     checks: [], failures: [], errors: [], activations: [],
@@ -35,16 +37,14 @@ async page => {
     await candidate.setViewportSize({ width: 1440, height: 900 });
     await candidate.emulateMedia({ reducedMotion: 'no-preference' });
     await candidate.bringToFront();
-    await candidate.addInitScript(key => {
-      localStorage.setItem(key, JSON.stringify({ ambient: false, reducedMotion: false }));
-    }, storageKey);
+    const initialStorage = await candidate.evaluate(key => localStorage.getItem(key), storageKey);
     const response = await candidate.goto(result.url, { waitUntil: 'domcontentloaded' });
     check('Candidate returns HTTP 200', response?.status() === 200, response?.status());
     const header = candidate.locator('.ax-product-header');
     const home = header.locator('[data-alvenx-home]');
     const ordinary = [
-      { name: 'Experience button', selector: '#showcase-navigation > button:first-child' },
-      { name: 'GitHub link', selector: '#showcase-navigation > a' },
+      { name: 'Experience', selector: '#showcase-navigation > :is(a[href="#volume"], button:first-child)' },
+      { name: 'GitHub link', selector: '#showcase-navigation > a[href^="https://github.com/"]' },
     ];
     await header.waitFor();
     await candidate.evaluate(() => document.fonts.ready);
@@ -134,7 +134,12 @@ async page => {
     await candidate.getByRole('button', { name: /Surface parameters/ }).click();
     await materialInput.fill('3.15');
     await materialInput.press('Enter');
-    await candidate.waitForFunction(key => JSON.parse(localStorage.getItem(key)).interactionStrength === 3.15, storageKey);
+    await candidate.waitForFunction(() => document.querySelector('#range-interactionStrength').value === '3.15');
+    if (reference) {
+      await candidate.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.interactionStrength === 3.15, storageKey);
+    } else {
+      check('Progressive blur starts at 4', await candidate.locator('#number-progressiveBlur').inputValue() === '4');
+    }
     const sample = candidate.getByRole('textbox', { name: 'Sample text', exact: true });
     const message = candidate.getByRole('textbox', { name: 'Preview message', exact: true });
     await sample.fill('Optical sample');
@@ -168,9 +173,10 @@ async page => {
       interactionStrength: await materialInput.inputValue(),
     });
     const original = await readState();
-    check('Nondefault persisted settings and native drafts prepared', original.sample === 'Optical sample' &&
+    check('Nondefault live settings and native drafts prepared', original.sample === 'Optical sample' &&
       original.message === 'Keep this message draft' && original.interactionStrength === '3.15' &&
-      JSON.parse(original.browser.storage).interactionStrength === 3.15, original);
+      (reference ? JSON.parse(original.browser.storage)?.interactionStrength === 3.15 :
+        original.browser.storage === initialStorage), original);
 
     for (const reduced of [false, true]) {
       if (reduced) {

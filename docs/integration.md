@@ -17,7 +17,7 @@
 | `GlassNumber` | 直接数值编辑；使用同一精度、draft、IME、校验与 Reset 规则；可选 locale 为 en／zh-CN |
 | `GlassClock` | 共享指针／动画时钟，拥有销毁生命周期；保留 `PreviewClock` 兼容别名 |
 | `DEFAULT_SETTINGS`、`PARAMETER_ROWS` | 已确认基线设置及标签、范围、键盘步长、精度，不复制出第二份分叉配置 |
-| `SETTINGS_KEY`、`readSettings(storageKey?)` | 默认存储 key 与读取归界；新产品应选自己的 key |
+| `SETTINGS_KEY`、`readSettings(storageKey?)` | 传入产品自己的键可保存并读取参数。展示页使用 `useGlassSettings({ storageKey: null })`，参数仅在页面内生效，刷新和恢复默认均从同一组初始值开始。 |
 | `useGlassSettings({ storageKey?, optics?, maxFps? })` | 返回 clock、settings、setSettings、updateSettings、reset、reduced、systemReduced，管理设置与时钟生命周期；optics 默认为 auto，计算频率预算默认 60 次/秒 |
 | `VolumeStage` | 大母体／膜颈／内容腔展示，接收 clock、settings、children、className、ariaLabel、可选 autoPlay／onPlayingChange／renderBudget；ref 提供 `replay()` |
 | `ControlledScene`／`ControlledSource` | R3 实验性受控 SVG 场景；背景与镜内共用同一源，仅对显式登记内容折射，见下文 |

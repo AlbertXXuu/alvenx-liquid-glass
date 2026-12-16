@@ -40,7 +40,7 @@ function Showcase(){
  const {language,setLanguage,t,languageStatus}=useShowcaseLanguage();
  const requestedOptics=new URLSearchParams(window.location.search).get('optics');
  const optics:GlassOpticsMode=requestedOptics==='native'||requestedOptics==='flat'||requestedOptics==='svg'?requestedOptics:'auto';
- const controller=useGlassSettings({storageKey:'alvenx-design-showcase-v1',optics}),{clock,settings,updateSettings,reduced,systemReduced}=controller;
+ const controller=useGlassSettings({storageKey:null,optics}),{clock,settings,updateSettings,reduced,systemReduced}=controller;
  const showcase=useRef<HTMLDivElement>(null);
  const studioLight=useStudioLight(clock,showcase,settings.ambient,reduced);
  const header=useRef<HTMLElement>(null),menuButton=useRef<HTMLButtonElement>(null),[menuOpen,setMenuOpen]=useState(false);

@@ -50,7 +50,7 @@ AlvenX 采用蓝 `#2563EB`、靛 `#4F46E5`、紫 `#7C3AED` 的品牌序列，`#9
 
 ## 七参数与两个开关
 
-以下默认值来自 v6 `DEFAULT_SETTINGS`，并非历史 v2 的设置。除用户明确要求的玻璃底色 `0.3` 外，其他默认是已确认小样的可调整工程基线，不能推断为永久最佳值。
+当前默认值以 `DEFAULT_SETTINGS` 和 `tokens.json` 为准。展示页每次加载和点击“恢复默认”都应用同一组数值与开关。语言偏好单独保存，系统减弱动态设置优先。
 
 | 英文标签／key | 含义 | 范围 | 首次／Reset 默认 | 手动提交／显示最多小数位 | slider 键盘步长 |
 | --- | --- | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ AlvenX 采用蓝 `#2563EB`、靛 `#4F46E5`、紫 `#7C3AED` 的品牌序列，`#9
 | Specular saturation / `specularSaturation` | 高光颜色饱和程度 | 0–3 | 2 | 2 | 0.1 |
 | Refraction level / `refractionLevel` | 背景折射位移强度 | 0–3 | 2 | 2 | 0.1 |
 | Blur level / `blurLevel` | 材质背景模糊量 | 0–6px | 2px | 1 | 0.1 |
-| Progressive blur / `progressiveBlur` | 随表面位置变化的渐进模糊 | 0–6px | 2px | 1 | 0.1 |
+| Progressive blur / `progressiveBlur` | 随表面位置变化的渐进模糊 | 0–6px | 4px | 1 | 0.1 |
 | Glass background opacity / `glassOpacity` | 玻璃底色不透明度，不是文字透明度 | 0–1 | 0.3 | 3 | 0.001 |
 
 `Background motion` 对应 `ambient`，默认 `true`；`Reduced motion` 对应 `reducedMotion`，默认 `false`。系统减少动效偏好仍约束最终行为，不能仅因为保存值为 false 就强行播放。

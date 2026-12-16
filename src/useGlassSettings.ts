@@ -3,7 +3,12 @@ import { GlassClock, boundedFrameRate } from './GlassClock';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, readSettings, type ReviewSettings } from './reviewSettings';
 import type { GlassOpticsMode } from './opticalSupport';
 
-export type UseGlassSettingsOptions = { storageKey?: string; optics?: GlassOpticsMode; maxFps?: number };
+export type UseGlassSettingsOptions = {
+  /** Use null for page-local controls that start at the defaults on each load. */
+  storageKey?: string | null;
+  optics?: GlassOpticsMode;
+  maxFps?: number;
+};
 export type GlassSettingsController = {
   clock: GlassClock;
   settings: ReviewSettings;
@@ -43,7 +48,7 @@ export function useGlassSettings({ storageKey = SETTINGS_KEY, optics = 'auto', m
     return () => preference.removeEventListener('change', update);
   }, []);
   useLayoutEffect(() => {
-    if (stored.key !== storageKey) return;
+    if (stored.key === null || stored.key !== storageKey) return;
     // Pointer values still reach the renderer every frame. Serialization and
     // synchronous storage wait for a quiet interval instead of blocking each
     // move; lifecycle events flush the latest value before leaving the page.
@@ -53,6 +58,7 @@ export function useGlassSettings({ storageKey = SETTINGS_KEY, optics = 'auto', m
     saveTimer.current = setTimeout(flushSave, 250);
   }, [stored, storageKey, flushSave]);
   useEffect(() => {
+    if (storageKey === null) return;
     const hidden = () => { if (document.hidden) flushSave(); };
     window.addEventListener('pagehide', flushSave);
     document.addEventListener('visibilitychange', hidden);
@@ -61,7 +67,7 @@ export function useGlassSettings({ storageKey = SETTINGS_KEY, optics = 'auto', m
       document.removeEventListener('visibilitychange', hidden);
       flushSave();
     };
-  }, [flushSave]);
+  }, [storageKey, flushSave]);
   useEffect(() => () => clock.destroy(), [clock]);
 
   const setSettings: Dispatch<SetStateAction<ReviewSettings>> = useCallback(next => {

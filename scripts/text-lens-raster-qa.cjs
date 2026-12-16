@@ -29,7 +29,6 @@ async page => {
 
   async function instrument(p, { sampler = 'linear', noWebgl = false } = {}) {
     await p.addInitScript(({ raster, sampler, noWebgl }) => {
-      localStorage.setItem('alvenx-design-showcase-v1', JSON.stringify({ ambient: false }));
       const evidence = { calls: [], blocked: [], uploads: [] };
       window.__textRasterQa = evidence;
       const paintedText = new WeakMap();
@@ -108,7 +107,11 @@ async page => {
     const response = await p.goto(url);
     if (!response?.ok()) throw Error('Could not open candidate ' + url);
     const stage = p.locator(stageSel);
-    await stage.scrollIntoViewIfNeeded();
+    // The showcase now starts fresh on load. Freeze its light through the live switch.
+    const motion = p.getByRole('switch', { name: 'Background motion', exact: true });
+    if (await motion.getAttribute('aria-checked') === 'true') await motion.click();
+    check('Background motion is off before raster capture', await motion.getAttribute('aria-checked') === 'false');
+    await stage.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await p.locator(poseSel).waitFor();
     await p.evaluate(() => document.fonts.ready);
     return stage;
