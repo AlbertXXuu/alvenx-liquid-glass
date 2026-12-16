@@ -5,9 +5,11 @@ async page=>{
  const split=p=>p.split(/(?=M )/);
  for(const width of [320,393,820,1413]){
   const c=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:width<700?3:2,hasTouch:true}),p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));
+  // This case checks the idle renderer with continuous studio lighting switched off.
+  await p.addInitScript(()=>localStorage.setItem('alvenx-website-ui-entry-v1',JSON.stringify({ambient:false})));
   await p.goto(base);await p.evaluate(()=>document.fonts.ready);
   const host=p.locator('[data-volume-budding]'),button=host.locator('button'),link=host.locator('.glass-budding-destination');
-  await button.scrollIntoViewIfNeeded();await p.waitForFunction(()=>document.querySelector('[data-volume-budding] canvas')?.dataset.volumePreparation==='ready');
+  await button.scrollIntoViewIfNeeded();await p.waitForFunction(()=>document.querySelector('[data-volume-budding] canvas.volume-budding-volume-light')?.dataset.volumePreparation==='ready');
   await p.mouse.move(0,0);await p.waitForTimeout(800);
   const closed=await path(host),buttonBox=await button.boundingBox();
   await p.mouse.move(buttonBox.x+buttonBox.width*.8,buttonBox.y+buttonBox.height*.25);await p.waitForTimeout(300);
@@ -35,11 +37,25 @@ async page=>{
   check(`${width}: mother drag does not toggle`,await host.getAttribute('data-expanded')==='true');
   await button.click();await p.waitForFunction(()=>document.querySelector('[data-volume-budding]')?.dataset.growth==='0.00000');check(`${width}: next click toggles normally`,await host.getAttribute('data-expanded')==='false');
   await button.focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.querySelector('[data-volume-budding]')?.dataset.ready==='true');check(`${width}: keyboard toggle remains usable`,await host.getAttribute('data-expanded')==='true');
-  await p.mouse.move(0,0);await p.waitForTimeout(600);const frames=await host.locator('canvas').getAttribute('data-volume-light-renders');await p.waitForTimeout(250);check(`${width}: renderer sleeps when settled`,frames===await host.locator('canvas').getAttribute('data-volume-light-renders'));
+  const lighting=host.locator('canvas.volume-budding-volume-light');
+  await p.mouse.move(0,0);
+  await p.waitForFunction(()=>{
+    const bud=document.querySelector('[data-volume-budding]');
+    return bud.dataset.motherNear==='0.0000' && bud.dataset.chamberNear==='0.0000';
+  });
+  await p.waitForTimeout(300);
+  const frames=await lighting.getAttribute('data-volume-light-renders');
+  await p.waitForTimeout(250);
+  check(`${width}: renderer sleeps when settled`,frames!==null&&frames===await lighting.getAttribute('data-volume-light-renders'));
   if(width===393){
    const session=await c.newCDPSession(p),r=await link.boundingBox(),scroll=await p.evaluate(()=>scrollY);
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.7,y:r.y+r.height*.45}]});
+   await p.waitForFunction(()=>document.querySelector('[data-volume-budding]')?.dataset.budPress==='chamber');
+   check('touch: only the pressed face lights up',
+     await link.evaluate(el=>getComputedStyle(el,'::before').opacity)==='1' &&
+     await button.evaluate(el=>getComputedStyle(el,'::before').opacity)==='0');
    for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:r.x+r.width*.7+i*3,y:r.y+r.height*.45-i*4}]});
+   check('touch: dragging clears tap feedback',await host.getAttribute('data-bud-press')===null);
    await p.waitForTimeout(230);check('touch: gesture belongs to shape',await p.evaluate(()=>scrollY)===scroll);await p.screenshot({path:`${out}/393-touch-pull.png`,scale:'css'});
    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(650);check('touch: release does not navigate',p.url()===base);
    await button.tap();check('touch: subsequent tap still toggles',await host.getAttribute('data-expanded')==='false');

@@ -4,6 +4,8 @@ import type { GlassClock } from '../../src/GlassClock';
 import { refinementGeometry, type ReviewBuddingTransform } from '../entrance-pink-response-review/geometry';
 import { createReferenceVolume } from './specimen-volume';
 import { firstFrames } from '../../src/budding-volume/first-frame';
+import { useBuddingPress } from '../../src/budding-volume/useBuddingPress';
+import { destinationCanActivate } from '../../src/VolumeBuddingLink';
 import { emptyMotion,lobeTransform,springStep,boundedPull,type LobeMotion } from './specimen-motion';
 
 type Lobe='mother'|'chamber';
@@ -47,6 +49,7 @@ export function ShowcaseBudding({clock,id,href,ambient,destinationText,toggleLab
  const pullVelocity=useRef({mother:{pullX:0,pullY:0},chamber:{pullX:0,pullY:0}});
  const [lobes,setLobes]=useState(lobeState.current);
  const host=useRef<HTMLSpanElement>(null),volumeCanvas=useRef<HTMLCanvasElement>(null),volumeRenderer=useRef<ReturnType<typeof createReferenceVolume>|null>(null),shadowPath=useRef<SVGPathElement>(null);
+ useBuddingPress(host);
  const ambientEnabled=useRef(ambient);ambientEnabled.current=ambient;
  const ambientTime=useRef(0),ambientBudget=useRef(0);
  const materialFrames=useRef(new Map<string,{growth:number;transform:ReviewBuddingTransform}>()),commitMaterial=useRef(()=>{});
@@ -132,7 +135,7 @@ export function ShowcaseBudding({clock,id,href,ambient,destinationText,toggleLab
     const rect=currentShape.current[name],x=clock.pointer.x-(bounds?.left??0),y=clock.pointer.y-(bounds?.top??0);
     const distance=Math.hypot(Math.max(rect.x-x,0,x-rect.x-rect.width),Math.max(rect.y-y,0,y-rect.y-rect.height));
     const active=gesture.current?.name===name?gesture.current:null;
-    const available=name==='mother'||s.growth>=.95;
+    const available=name==='mother'||destinationCanActivate(currentShape.current,s.target===1);
     const near=available&&!clock.reduced&&(!gesture.current||active)?(active?1:Math.max(0,1-distance/proximity)):0;
     const nx=Math.max(-1,Math.min(1,(x-rect.x)/Math.max(1,rect.width)*2-1)),ny=Math.max(-1,Math.min(1,(y-rect.y)/Math.max(1,rect.height)*2-1));
     const limit=Math.min(name==='mother'?4.8:6,rect.height*.09)*Math.min(1,clock.strength/2.5);
@@ -188,8 +191,9 @@ export function ShowcaseBudding({clock,id,href,ambient,destinationText,toggleLab
   return next.path;
  },[growth,size,lobes]);
  const m=shape.mother,c=shape.chamber;
+ const destinationReady=destinationCanActivate(shape,expanded);
  const mt=lobeTransform(lobes.mother,clock.strength,m),ct=lobeTransform(lobes.chamber,clock.strength,c);
- return <span ref={host} className="glass-budding-link volume-budding-bud" data-volume-budding={id} data-budding-early={earlyActivation} data-growth={growth.toFixed(5)} data-ready={growth===1&&expanded} data-expanded={expanded} data-detached={growth>=.95} data-diameter={size} data-volume-light={light} data-reduced={clock.reduced} data-enhanced={enhanced} data-mother-near={lobes.mother.near.toFixed(4)} data-chamber-near={lobes.chamber.near.toFixed(4)} style={enhanced?{width:shape.width,height:shape.height}:undefined}
+ return <span ref={host} className="glass-budding-link volume-budding-bud" data-volume-budding={id} data-budding-early={earlyActivation} data-growth={growth.toFixed(5)} data-ready={growth===1&&expanded} data-destination-ready={destinationReady} data-expanded={expanded} data-detached={growth>=.95} data-diameter={size} data-volume-light={light} data-reduced={clock.reduced} data-enhanced={enhanced} data-mother-near={lobes.mother.near.toFixed(4)} data-chamber-near={lobes.chamber.near.toFixed(4)} style={enhanced?{width:shape.width,height:shape.height}:undefined}
   onPointerDownCapture={e=>{
    if(!e.isPrimary||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||gesture.current)return;
    const action=(e.target as Element).closest<HTMLElement>('button,a');if(!action||!e.currentTarget.contains(action))return;
@@ -207,7 +211,7 @@ export function ShowcaseBudding({clock,id,href,ambient,destinationText,toggleLab
   {enhanced&&<LiquidControl id={`${id}-body`} clock={clock} kind="field" className="glass-budding-body" contour={contour}>
    {light&&<canvas ref={volumeCanvas} className="volume-budding-volume-light" hidden={!firstFrameReady} aria-hidden="true"/>}
    <button type="button" className="glass-budding-trigger" aria-label={toggleLabel} aria-expanded={expanded} aria-controls={`${id}-destination`} onClick={toggle} style={{left:m.x+mt.offsetX,top:m.y+mt.offsetY,width:m.width,height:m.height}}/>
-   {growth>0&&<a id={`${id}-destination`} href={href} className="glass-budding-destination volume-budding-destination" inert={growth!==1||!expanded} aria-hidden={growth!==1||!expanded} style={{left:c.x+ct.offsetX-c.width*(ct.scaleX-1)/2,top:c.y+ct.offsetY-c.height*(ct.scaleY-1)/2,width:c.width*ct.scaleX,height:c.height*ct.scaleY,fontSize:size<=44?14:15,opacity:Math.max(0,(growth-.8)/.2),paddingLeft:6.4,paddingRight:6}}>{destinationText}</a>}
+   {growth>0&&<a id={`${id}-destination`} href={href} className="glass-budding-destination volume-budding-destination" inert={!destinationReady} aria-hidden={!destinationReady} style={{left:c.x+ct.offsetX-c.width*(ct.scaleX-1)/2,top:c.y+ct.offsetY-c.height*(ct.scaleY-1)/2,width:c.width*ct.scaleX,height:c.height*ct.scaleY,fontSize:size<=44?14:15,opacity:Math.max(0,(growth-.8)/.2),paddingLeft:6.4,paddingRight:6}}>{destinationText}</a>}
   </LiquidControl>}
  </span>;
 }

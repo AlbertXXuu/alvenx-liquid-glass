@@ -1,3 +1,4 @@
+@import "./budding-press.css";
 /* Accepted R7 material; import after styles.css inside an .alvenx-design scope. */
 .volume-budding-bud{isolation:isolate}.volume-budding-contact{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:-1}.volume-budding-volume-light{position:absolute;inset:0;pointer-events:none;overflow:visible;opacity:.82}.volume-budding-destination{z-index:1}/* The first native frame occupies the same CSS-pixel slot before hydration. */
 .volume-budding-bud[data-enhanced=false]{width:66px;height:87.6px}

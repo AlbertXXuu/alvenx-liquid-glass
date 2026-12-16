@@ -49,4 +49,21 @@ No JavaScript also leaves a visible, usable native destination. Network and
 unsupported-driver shader compilation are not promised to take zero time.
 The host should verify its CSP, production SSR and client routing behavior.
 
+### Touch feedback
+
+Both the entrance and the showcase use `src/budding-volume/useBuddingPress.ts`
+and `styles/budding-press.css`. A primary touch lights the selected face inside
+its existing cubic clip, with a soft reflection just beyond the fingertip.
+The visual cue lasts at least 88 ms on quick taps. Native activation remains
+immediate. Movement beyond 6 CSS pixels, pointer cancellation, capture loss
+or leaving the page clears the cue. Reduced motion uses a static color change.
+
+On a touch viewport, compare each face before contact, at the first paint,
+after 100 ms and after cancellation. Check the link during expansion, drag
+past the tap tolerance and release, then verify a fresh tap navigates once.
+Run the touch checks in `scripts/volume-budding-interaction-qa.cjs` on an
+isolated preview. Reference material reviewed December 16, 2026 includes
+[Apple's button guidance](https://developer.apple.com/design/human-interface-guidelines/buttons)
+and [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/).
+
 Rights remain reserved / UNLICENSED. No registry publication is authorized.

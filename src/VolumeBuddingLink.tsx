@@ -3,6 +3,7 @@ import { LiquidControl, type LiquidContourFrame } from './LiquidControl';
 import type { GlassClock } from './GlassClock';
 import { refinementGeometry, type ReviewBuddingTransform } from './budding-volume/geometry';
 import type { BuddingGeometry } from './buddingGeometry';
+import { useBuddingPress } from './budding-volume/useBuddingPress';
 import { createReferenceVolume } from './budding-volume/reference-volume';
 import { firstFrames } from './budding-volume/first-frame';
 import { emptyMotion,lobeTransform,springStep,boundedPull,type LobeMotion } from './budding-volume/motion';
@@ -11,7 +12,7 @@ const destinationLabelStart=.8;
 const destinationLabelReadable=.92;
 const minimumDestinationSize=44;
 
-function destinationCanActivate({growth,chamber}:BuddingGeometry,expanded:boolean){
+export function destinationCanActivate({growth,chamber}:BuddingGeometry,expanded:boolean){
  return expanded&&growth>=destinationLabelReadable&&Math.min(chamber.width,chamber.height)>=minimumDestinationSize;
 }
 
@@ -56,6 +57,7 @@ export function VolumeBuddingLink({clock,id,href,ambient=false,destinationText='
  const pullVelocity=useRef({mother:{pullX:0,pullY:0},chamber:{pullX:0,pullY:0}});
  const [lobes,setLobes]=useState(lobeState.current);
  const host=useRef<HTMLSpanElement>(null),volumeCanvas=useRef<HTMLCanvasElement>(null),volumeRenderer=useRef<ReturnType<typeof createReferenceVolume>|null>(null),shadowPath=useRef<SVGPathElement>(null);
+ useBuddingPress(host);
  const ambientEnabled=useRef(ambient);ambientEnabled.current=ambient;
  const ambientTime=useRef(0),ambientBudget=useRef(0);
  const materialFrames=useRef(new Map<string,{growth:number;transform:ReviewBuddingTransform}>()),commitMaterial=useRef(()=>{});
