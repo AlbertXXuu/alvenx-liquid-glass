@@ -49,11 +49,16 @@ async page=>{
   check(`${width}: renderer sleeps when settled`,frames!==null&&frames===await lighting.getAttribute('data-volume-light-renders'));
   if(width===393){
    const session=await c.newCDPSession(p),r=await link.boundingBox(),scroll=await p.evaluate(()=>scrollY);
+   const resting=split(await path(host)),ink=await link.evaluate(el=>getComputedStyle(el).color);
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width*.7,y:r.y+r.height*.45}]});
    await p.waitForFunction(()=>document.querySelector('[data-volume-budding]')?.dataset.budPress==='chamber');
-   check('touch: only the pressed face lights up',
-     await link.evaluate(el=>getComputedStyle(el,'::before').opacity)==='1' &&
-     await button.evaluate(el=>getComputedStyle(el,'::before').opacity)==='0');
+   await p.waitForFunction(d=>document.querySelector('[data-volume-budding] .local-edge>path')?.getAttribute('d')!==d,resting.join(''));
+   const pressed=split(await path(host));
+   const span=d=>{const x=d.match(/-?\d+(?:\.\d+)?/g).map(Number).filter((_,i)=>!(i%2));return Math.max(...x)-Math.min(...x);};
+   check('touch: chamber grows with stable ink, pearl and native box',
+     span(pressed[1])>span(resting[1])&&resting[0]===pressed[0]&&
+     await link.evaluate(el=>getComputedStyle(el).color)===ink&&
+     (await link.boundingBox()).width===r.width);
    for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:r.x+r.width*.7+i*3,y:r.y+r.height*.45-i*4}]});
    check('touch: dragging clears tap feedback',await host.getAttribute('data-bud-press')===null);
    await p.waitForTimeout(230);check('touch: gesture belongs to shape',await p.evaluate(()=>scrollY)===scroll);await p.screenshot({path:`${out}/393-touch-pull.png`,scale:'css'});

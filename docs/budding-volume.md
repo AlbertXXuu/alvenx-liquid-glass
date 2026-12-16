@@ -51,12 +51,15 @@ The host should verify its CSP, production SSR and client routing behavior.
 
 ### Touch feedback
 
-Both the entrance and the showcase use `src/budding-volume/useBuddingPress.ts`
-and `styles/budding-press.css`. A primary touch lights the selected face inside
-its existing cubic clip, with a soft reflection just beyond the fingertip.
-The visual cue lasts at least 88 ms on quick taps. Native activation remains
-immediate. Movement beyond 6 CSS pixels, pointer cancellation, capture loss
-or leaving the page clears the cue. Reduced motion uses a static color change.
+The entrance and the showcase share the per-face TouchPulse in
+`src/budding-volume/motion.ts`. The contour, material, shadow and label grow
+together while the native target and adjacent links keep their positions.
+At 76 ms the requested scale reaches 1.082, settles through 1.045 to 1.05,
+then returns through 0.989 and 1.004 to 1 over 250 ms after release.
+The boundary limits local movement to 4.8 CSS px. A quick tap can finish
+the rise while the native action starts. Movement beyond 6 CSS px or a
+cancel returns directly to rest. Reduced motion uses a fixed 1.025 while
+held. Touch uses the existing material and text colors.
 
 On a touch viewport, compare each face before contact, at the first paint,
 after 100 ms and after cancellation. Check the link during expansion, drag
