@@ -95,7 +95,7 @@ export function TextLensTransmission({anchor, input, environment, text, fontRead
     const stage = anchor.current?.parentElement, field = input.current;
     const sampler = renderer.current;
     if (!eligible || !stage || !field || !sampler || !environment) return;
-    let cancelled = false, fontsReady = false, request = 0;
+    let cancelled = false, fontsReady = false, request = 0, scrollTimer = 0;
     const prepare = () => {
       request = 0;
       if (cancelled || document.hidden || (field.value || field.placeholder) !== text) return;
@@ -109,13 +109,24 @@ export function TextLensTransmission({anchor, input, environment, text, fontRead
       }
     };
     const schedule = () => {
+      window.clearTimeout(scrollTimer);
       if (fontsReady && !request && !cancelled && !document.hidden) request = requestAnimationFrame(prepare);
+    };
+    // Document scrolling moves the lens and native input together. Keep the
+    // registered glyphs at full resolution and refresh the fixed backdrop
+    // once the viewport settles. Editing, field scrolling and size changes
+    // still use the next frame. Never queue work for an offscreen stage.
+    const coarse = window.matchMedia('(any-pointer: coarse)');
+    const onViewportScroll = () => {
+      if (!coarse.matches) return schedule();
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(schedule, 100);
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(stage);
     observer.observe(field);
     window.addEventListener('resize', schedule);
-    window.addEventListener('scroll', schedule, {passive: true});
+    window.addEventListener('scroll', onViewportScroll, {passive: true});
     field.addEventListener('scroll', schedule, {passive: true});
     document.fonts?.addEventListener('loadingdone', schedule);
     void prepareSampleText(text).then(() => {
@@ -127,10 +138,11 @@ export function TextLensTransmission({anchor, input, environment, text, fontRead
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(scrollTimer);
       if (request) cancelAnimationFrame(request);
       observer.disconnect();
       window.removeEventListener('resize', schedule);
-      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', onViewportScroll);
       field.removeEventListener('scroll', schedule);
       document.fonts?.removeEventListener('loadingdone', schedule);
     };

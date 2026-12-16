@@ -1,3 +1,4 @@
+import './alvenx-viewport.mjs';
 import { StrictMode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {createRoot} from 'react-dom/client';
 import {ControlledScene,GlassPanel,GlassSlider,GlassSwitch,LiquidControl,MenuToggle,PARAMETER_ROWS,useGlassSettings,balancedOpticsMetrics,type ControlledSceneSize,type VolumeStageHandle,type GlassOpticsMode} from '../../src';
@@ -103,7 +104,18 @@ function Showcase(){
    </nav>
    <HeaderNavTransmission header={header} clock={clock}/>
   </header>
-  <main>
+  <main onFocusCapture={({target})=>{
+   // WebKit may consider a tab stop under the fixed header already visible.
+   // Let native focus scrolling run first, then uncover only the active target.
+   if(!(target instanceof HTMLElement) || !target.matches(':focus-visible'))return;
+   requestAnimationFrame(()=>{
+    if(!header.current || document.activeElement!==target || !target.isConnected)return;
+    const bounds=target.getBoundingClientRect(),bar=header.current.getBoundingClientRect();
+    if(bounds.height && bounds.top<bar.bottom && bounds.height<window.innerHeight-bar.bottom-24){
+     window.scrollBy({top:bounds.top-bar.bottom-24,behavior:'instant'});
+    }
+   });
+  }}>
    <section className="lab-intro"><div className="intro-heading"><h1>{t('Liquid Glass')}</h1></div></section>
    <section id="refraction" className="lab-section">
     <h2 className="visually-hidden">{t('Text refraction')}</h2>

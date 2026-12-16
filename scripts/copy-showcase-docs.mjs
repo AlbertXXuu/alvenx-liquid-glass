@@ -5,7 +5,12 @@ const docs = join(output, 'docs');
 const licenses = join(output, 'licenses');
 await mkdir(docs, { recursive: true });
 for (const file of await readdir('docs')) if (file.endsWith('.md')) await copyFile(`docs/${file}`, join(docs, file));
-await copyFile('docs/hover-comparison.html', join(docs, 'hover-comparison.html'));
+// Keep the recorded comparison intact. Only the hosted copy needs the touch viewport policy.
+const comparison = await readFile('docs/hover-comparison.html', 'utf8');
+const edgeGuard = await readFile('showcase/mobile-review/alvenx-viewport.mjs', 'utf8');
+await writeFile(join(docs, 'hover-comparison.html'), comparison.replace('</head>',
+  '<style>@media (any-pointer:coarse){html{overscroll-behavior-y:none}}</style>' +
+  '<script type="module">' + edgeGuard + '</script></head>'));
 await copyFile('tokens.json', join(output, 'tokens.json'));
 // Reviewed records are public/sanitized. Do not copy local docs/validation,
 // which can contain machine-specific install paths and unreviewed raw logs.

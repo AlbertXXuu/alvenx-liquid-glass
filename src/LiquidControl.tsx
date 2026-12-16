@@ -47,7 +47,7 @@ export function LiquidControl({ id, clock, children, className = '', kind = 'but
   const pressed = useRef(false), focused = useRef(false), dirty = useRef(true), sequence = useRef(0);
   const lastStrength = useRef(clock.strength);
   const lastMaterial = useRef(clock.material);
-  const lastPosition = useRef({x:NaN,y:NaN});
+  const lastPosition = useRef({x:NaN,y:NaN,lightX:NaN,lightY:NaN,depth:NaN});
   const disabledRef = useRef(disabled); disabledRef.current = disabled;
   const geometryListener=useRef(onGeometry);geometryListener.current=onGeometry;
   const interactionRef=useRef(interaction);interactionRef.current=interaction;
@@ -155,7 +155,18 @@ export function LiquidControl({ id, clock, children, className = '', kind = 'but
         }
       }
       // Commit the final snapped frame too, so the visible path/map returns exactly.
-      const moved = Math.abs(rect.x-lastPosition.current.x)>.05 || Math.abs(rect.y-lastPosition.current.y)>.05;
+      // A document pan moves a registered surface, its controls and the studio
+      // together. Only a change in their relative coordinates needs new optics.
+      // Pointer proximity above is still measured in client coordinates.
+      const stage = (host.current.closest('.stage') ?? host.current.closest('.alvenx-design')?.querySelector('.stage'))?.getBoundingClientRect();
+      const light = { x: (stage?.left ?? 0) + (stage?.width ?? 1000) * .22 - rect.left,
+        y: (stage?.top ?? 0) + (stage?.height ?? 560) * .08 - rect.top, z: 620 * (stage?.width ?? 1000) / 1000 };
+      const origin = mode === 'scene'||mode==='balanced' ? registered?.bounds() : undefined;
+      const localX = rect.left - (origin?.left ?? stage?.left ?? 0);
+      const localY = rect.top - (origin?.top ?? stage?.top ?? 0);
+      const last = lastPosition.current;
+      const moved = Math.abs(localX-last.x)>.05 || Math.abs(localY-last.y)>.05 ||
+        Math.abs(light.x-last.lightX)>.05 || Math.abs(light.y-last.lightY)>.05 || light.z !== last.depth;
       const motionChanged = motionKeys.some(key=>motion.current[key]!==prior[key]);
       animating = !!transition;
       // Browser native PNG/FileReader tasks can be deferred >100ms while a
@@ -168,7 +179,7 @@ export function LiquidControl({ id, clock, children, className = '', kind = 'but
       const m = motion.current, width = rect.width, height = rect.height;
       const intensity = clock.strength; lastStrength.current = intensity;
       lastMaterial.current = clock.material;
-      lastPosition.current = {x:rect.x,y:rect.y};
+      lastPosition.current = {x:localX,y:localY,lightX:light.x,lightY:light.y,depth:light.z};
       const shiftX = m.x * 1.05 * intensity, shiftY = m.y * .75 * intensity;
       const framed = kind === 'field' || (kind === 'button' && width > 2.25 * height);
       const insetX = framed ? 4 : Math.max(6, width * .045), insetY = 4;
@@ -183,9 +194,6 @@ export function LiquidControl({ id, clock, children, className = '', kind = 'but
           ? cubicFramePath(w, h, h * .48, shape.x - w / 2, shape.y - h / 2, Math.min(46, h * .76))
           : shellPath(shape));
       const geometry=kind==='thumb'?{hostWidth:width,hostHeight:height,width:w,height:h,centerX:shape.x,centerY:shape.y,path}:undefined;
-      const stage = (host.current.closest('.stage') ?? host.current.closest('.alvenx-design')?.querySelector('.stage'))?.getBoundingClientRect();
-      const light = { x: (stage?.left ?? 0) + (stage?.width ?? 1000) * .22 - rect.left,
-        y: (stage?.top ?? 0) + (stage?.height ?? 560) * .08 - rect.top, z: 620 * (stage?.width ?? 1000) / 1000 };
       const version = ++sequence.current;
       try {
         // Match the shared core thickness to each control height. RG normals do not
@@ -196,7 +204,6 @@ export function LiquidControl({ id, clock, children, className = '', kind = 'but
         if (displaced && !engine.current) engine.current = createBackdropOptics();
         if (!displaced && engine.current) { engine.current.destroy(); engine.current = null; }
         const input:BackdropOpticsInput={ path, width:width*scale, height:height*scale, camera: { x: width / 2, y: height / 2 + 8/scale, zoom: scale }, light: {x:0,y:0,z:620}, channels:'rg', version };
-        const origin = mode === 'scene'||mode==='balanced' ? registered?.bounds() : undefined;
         const source = origin && registered ? {id:registered.id,x:rect.left-origin.left,y:rect.top-origin.top}:undefined;
         const frame:Frame={ path, width, height, near: m.near, press: m.press, intensity, material:clock.material, focus: focused.current, version, mode, source, light };
         const activity = Math.min(1.6, intensity / 2.5);

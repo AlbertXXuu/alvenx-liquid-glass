@@ -1,5 +1,6 @@
 :root{font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:#F0F2FB;font-synthesis:none;color-scheme:light}
 body{margin:0}
+@media (any-pointer:coarse){html{overscroll-behavior-y:none}}
 *{box-sizing:border-box}
 button,input{font:inherit}
 a{color:#5468A1;text-underline-offset:5px}
@@ -503,11 +504,40 @@ button,input,a,pre{touch-action:manipulation}
 @media(max-width:600px){.lab-pearl-example{gap:12px;margin-top:12px}}
 
 .lab{position:relative;isolation:isolate}
-.lab::before{position:fixed;z-index:-1;inset:0;content:"";pointer-events:none;background:
+.lab{--lab-canvas:
   radial-gradient(circle at 12% 5%,rgb(147 197 253/.42),transparent 34%),
   radial-gradient(circle at 84% 7%,rgb(167 139 250/.28),transparent 36%),
   radial-gradient(circle at 68% 88%,rgb(79 70 229/.14),transparent 38%),
   linear-gradient(145deg,#FBFDFF 0%,#F1F7FF 49%,#E7F1FF 100%)}
+.lab::before{position:fixed;z-index:-1;inset:0;content:"";pointer-events:none;background:var(--lab-canvas)}
+/* Fade text behind the fixed glass into the matching portion of the room.
+   This strip never captures input or applies a filter to the long document. */
+@media screen and (forced-colors:none) {
+  @supports (mask-image:linear-gradient(black,transparent)) {
+    /* A mask alone leaves invisible controls interactive above the header.
+       Only cover the fully hidden strip. The fade below it stays touchable. */
+    .lab:has(> .ax-product-header) > main::before {
+      content:"";
+      position:fixed;
+      inset:0 0 auto;
+      height:calc(88px + env(safe-area-inset-top,0px));
+      z-index:98;
+      pointer-events:auto;
+    }
+    .lab:has(> .ax-product-header)::after {
+      content:"";
+      position:fixed;
+      inset:0 0 auto;
+      height:calc(112px + env(safe-area-inset-top,0px));
+      pointer-events:none;
+      z-index:99;
+      background:var(--lab-canvas);
+      background-size:100% 100vh;
+      background-size:100% 100dvh;
+      mask-image:linear-gradient(to top,transparent,rgb(0 0 0/.13) 6px,rgb(0 0 0/.87) 22px,#000 28px);
+    }
+  }
+}
 .lab #refraction{padding-top:0;border-top:0}
 .lab .text-lens-controls{display:flex;justify-content:center;margin:26px auto 0;background:none;border:0;box-shadow:none;padding:0}
 .lab .text-lens-controls .switch-control{margin:0}
@@ -548,4 +578,139 @@ button,input,a,pre{touch-action:manipulation}
  }
  .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface::before,
  .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface::after{content:none}
+}
+
+/* Keep the existing LiquidControl / GlassPanel paths as the only visible rims. */
+.alvenx-design.lab :is(#fields, #large-panels, #parameters, #volume) {
+  --ax-label: #43557a;
+  --ax-value: #334872;
+  --ax-focus: #3856ac;
+}
+@supports (clip-path: shape(from 0 0, line to 1px 1px, close)) {
+  .alvenx-design.lab :is(.lab-field-scene, .lab-parameter-grid, .lab-switches) {
+    /* The shared cubic clip owns these corners. A round CSS border cuts into it. */
+    border-radius: 0;
+    border-color: transparent;
+  }
+}
+.alvenx-design.lab :is(.lab-message, .lab-send, .parameter-number-glass)
+  > .local-edge > path[stroke*="-soft-rim"] { stroke-width: 1.35px }
+.alvenx-design.lab :is(.lab-message, .budding-contact-input, .glass-panel-content textarea) {
+  scroll-margin-block: 112px 32px;
+}
+.alvenx-design.lab :is(.lab-message input, .budding-contact-input, .glass-panel-content textarea) {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  border-radius: 0;
+  font-family: var(--ax-font-family);
+}
+.alvenx-design.lab .lab-field-scene { --field-gutter: clamp(24px, 4vw, 38px) }
+/* LiquidControl's circular host reserves 6px horizontally and 4px vertically. */
+.alvenx-design.lab .lab-send { width: 62px; height: 58px }
+.alvenx-design.lab .lab-message > .field-hit { padding: 0 }
+.alvenx-design.lab .lab-message input {
+  height: 100%;
+  padding: 0 var(--field-gutter);
+  min-height: 44px;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.5;
+  color: var(--ax-text);
+}
+.alvenx-design.lab .lab-message input::placeholder { color: #425479; opacity: 1 }
+.alvenx-design.lab .lab-message-feedback {
+  padding-inline-start: var(--field-gutter);
+  color: var(--ax-label);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.alvenx-design.lab .lab-large-panels > h3 {
+  color: var(--ax-label);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 550;
+}
+.alvenx-design.lab .glass-panel-content {
+  color: var(--ax-content);
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.68;
+}
+.alvenx-design.lab .glass-panel-scroll > p:last-child { margin-bottom: 0 }
+.alvenx-design.lab .glass-panel-scroll > p { text-wrap: pretty }
+.alvenx-design.lab:lang(zh) .glass-panel-scroll > p { text-wrap: balance; line-break: strict }
+.alvenx-design.lab .glass-panel-content textarea { overscroll-behavior: contain }
+.alvenx-design.lab .glass-panel-content-frame { border-radius: 0 }
+@supports selector(:has(*)) {
+  .alvenx-design.lab .glass-panel:has(svg.glass-panel-pixels > path)
+    > .glass-panel-content-frame:focus-within { outline: none }
+  .alvenx-design.lab .glass-panel:focus-within > svg.glass-panel-pixels {
+    opacity: 1 !important; /* Focus is independent of specular intensity. */
+  }
+  .alvenx-design.lab .glass-panel:focus-within > svg.glass-panel-pixels > path {
+    stroke: var(--ax-focus);
+    stroke-width: 4px;
+  }
+  @media (forced-colors: active) {
+    .alvenx-design.lab .glass-panel:focus-within > svg.glass-panel-pixels > path { stroke: Highlight }
+  }
+}
+.alvenx-design.lab :is(.parameter-label, .switch-control) {
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.alvenx-design.lab .parameter-unit { font-size: 13px }
+.alvenx-design.lab .switch-control small { white-space: nowrap; font-size: 12px }
+.alvenx-design.lab .glass-hit .parameter-number {
+  height: 100%;
+  padding-inline: 6px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.alvenx-design.lab .parameter-number-glass { min-height: 44px }
+.alvenx-design.lab .parameter-number-glass > .field-hit { padding: 0 }
+@media (any-pointer: coarse) {
+  .alvenx-design.lab .parameter-number-glass { min-height: 52px }
+}
+.alvenx-design.lab .parameter-number-notice { top: 43px; font-size: 12px; line-height: 16px }
+/* Place validation under the whole row, even beside a small split body. */
+.alvenx-design.lab .parameter-label:has(.parameter-number-notice:not(:empty)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 2px 3px;
+}
+.alvenx-design.lab .parameter-value:has(.parameter-number-notice:not(:empty)) { display: contents }
+.alvenx-design.lab .parameter-label:has(.parameter-number-notice:not(:empty)) .parameter-number-notice {
+  position: static;
+  grid-column: 1 / -1;
+  min-width: 0;
+  white-space: normal;
+}
+/* A notice on one body must not stagger the paired controls. */
+@supports (grid-template-rows: subgrid) {
+  .lab .budding-contact-controls[data-fused="false"] > .budding-contact-size {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .lab .budding-contact-size .parameter-row { display: flex; flex-direction: column; justify-content: space-between }
+}
+.alvenx-design.lab :is(.lab-disclosure, .lab-reset, .lab-replay) { font-size: 14px }
+.alvenx-design.lab:lang(zh) :is(.budding-contact-input, #large-panels h2, #fields h2, #volume h2) {
+  letter-spacing: normal;
+}
+.alvenx-design.lab:lang(zh) .glass-panel-content { line-height: 1.8 }
+@media (max-width: 600px) {
+  .alvenx-design.lab .lab-send { width: 56px; height: 52px }
+  .alvenx-design.lab :is(.parameter-label, .switch-control, .lab-replay, .lab-disclosure, .lab-reset) {
+    font-size: 13px;
+  }
+  .alvenx-design.lab .lab-parameters-heading { gap: 6px }
+  .alvenx-design.lab .lab-disclosure .glass-hit { gap: 6px }
+}
+@media (max-width: 355px) {
+  .alvenx-design.lab .budding-contact-size .parameter-label { font-size: 12.5px; gap: 2px }
+  .alvenx-design.lab .lab-parameters-heading .lab-disclosure { width: 166px }
+  .alvenx-design.lab .switch-control small { display: block }
+  .alvenx-design.lab #volume .lab-replay { width: 138px; font-size: 12px }
+  .alvenx-design.lab #volume h2 { font-size: 21px }
 }

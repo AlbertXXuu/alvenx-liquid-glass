@@ -1,6 +1,6 @@
 {
   "name": "@alvenx/liquid-glass",
-  "version": "1.5.0-agent.15",
+  "version": "1.5.0-agent.16",
   "description": "AlvenX owner-approved blue-violet volume and interactive glass design kit",
   "private": true,
   "license": "UNLICENSED",
@@ -39,6 +39,7 @@
     "LICENSE-NOTICE.md"
   ],
   "sideEffects": [
+    "./showcase/mobile-review/alvenx-viewport.mjs",
     "**/*.css"
   ],
   "engines": {

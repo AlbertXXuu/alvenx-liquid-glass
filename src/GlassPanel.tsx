@@ -1,6 +1,6 @@
 import {useCallback,useContext,useEffect,useId,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode,type RefObject} from 'react';
 import {ControlledScene,ControlledSceneContext,type ControlledSceneSize} from './ControlledScene';
-import {acquireBalancedOptics} from './balancedOptics';
+import {acquireBalancedOptics,panelCorner} from './balancedOptics';
 import type {PreviewClock} from './GlassClock';
 import {resolveGlassOptics} from './opticalSupport';
 import {cubicFramePath} from './geometry';
@@ -23,21 +23,18 @@ function PanelPixels({clock}:{clock:PreviewClock}){
    const degrade=()=>{setMode(resolveGlassOptics(clock.optics==='flat'?'flat':'native'));if(fallback.current){const m=clock.material;fallback.current.style.backdropFilter=`blur(${m.blurLevel+m.progressiveBlur*.35}px)`;fallback.current.style.setProperty('-webkit-backdrop-filter',`blur(${m.blurLevel+m.progressiveBlur*.35}px)`);fallback.current.style.background=`rgba(240,242,255,${m.glassOpacity})`}};
    const source=latest.current?.raster;if(!source||clock.optics!=='auto'||failed){degrade();return false}
    try{
-    const {width,height}=host.getBoundingClientRect(),inset=12;
-    const radius=Math.min(28,(Math.min(width,height)/2-inset)*.3);
-    const path=cubicFramePath(width-2*inset,height-2*inset,radius,inset,inset);
-    optics.render(el,source,{width,height,origin:{x:0,y:0},center:{x:width/2,y:height/2},half:{x:width/2,y:height/2},exponent:3.4,path,panel:true,material:clock.material});setMode('balanced');setError('');
+    // The host supplies the one cubic clip for the canvas, rim and native fallback.
+    const {width,height}=host.getBoundingClientRect();
+    optics.render(el,source,{width,height,origin:{x:0,y:0},center:{x:width/2,y:height/2},half:{x:width/2,y:height/2},exponent:3.4,panel:true,material:clock.material});setMode('balanced');setError('');
    }catch(reason){failed=true;degrade();setError(String(reason))}
    return false;
   };
   const measure=()=>{
-   const {width,height}=host.getBoundingClientRect(),inset=12;
-   const path=cubicFramePath(width,height,24);
+   const {width,height}=host.getBoundingClientRect();
+   const path=cubicFramePath(width,height,panelCorner(width,height));
    if(!path)return;
    host.style.clipPath=`path('${path}')`;
    edge.current?.setAttribute('d',path);
-   const inner=cubicFramePath(width-2*inset,height-2*inset,Math.min(28,(Math.min(width,height)/2-inset)*.3));
-   if(fallback.current&&inner)fallback.current.style.clipPath=`path('${inner}')`;
    dirty.current=true;clock.wake();
   };
   const resize=new ResizeObserver(measure);resize.observe(host);measure();
@@ -46,7 +43,7 @@ function PanelPixels({clock}:{clock:PreviewClock}){
   return()=>{resize.disconnect();observer?.disconnect();unsubscribe();optics.release()};
  },[clock]);
  useEffect(()=>{dirty.current=true;clock.wake()},[scene?.raster?.version,clock]);
- return <><canvas ref={canvas} className="glass-panel-pixels" aria-hidden="true" data-optical-mode={mode} data-optical-profile={mode==='balanced'?'B':undefined} data-optical-error={error||undefined} style={{visibility:mode==='balanced'?'visible':'hidden'}}/><div ref={fallback} aria-hidden="true" style={{position:'absolute',inset:12,pointerEvents:'none',display:mode==='native'?'block':'none'}}/>
+ return <><canvas ref={canvas} className="glass-panel-pixels" aria-hidden="true" data-optical-mode={mode} data-optical-profile={mode==='balanced'?'B':undefined} data-optical-error={error||undefined} style={{visibility:mode==='balanced'?'visible':'hidden'}}/><div ref={fallback} aria-hidden="true" style={{position:'absolute',inset:0,pointerEvents:'none',display:mode==='native'?'block':'none'}}/>
   {studio&&<svg className="glass-panel-pixels" aria-hidden="true" style={{opacity:'var(--ax-glass-light-strength, 1)'}}>
    <defs><linearGradient id={edgeGradient} href={`#${studio.rim}`}>
     <stop stopColor="#FFFFFF" stopOpacity=".84"/><stop offset=".55" stopColor="#DCE7FC" stopOpacity=".35"/><stop offset="1" stopColor="#A092D8" stopOpacity=".28"/>

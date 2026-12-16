@@ -1,6 +1,7 @@
 import type {MaterialParameters} from './reviewSettings';
 import {lensBlurRadii, lensGaussianPrefilterGLSL, lensInkBlurRadii, lensPrefilterRadii, lensTransmissionGLSL} from './lensTransmission';
 
+export const panelCorner=(width:number,height:number)=>Math.min(40,.11*Math.min(width,height));
 export type BalancedSource={id:string;version:number;canvas:HTMLCanvasElement;width:number;height:number};
 export type BalancedFrame = {
   width: number;
@@ -23,25 +24,38 @@ const vertex=`attribute vec2 a;varying vec2 uv;void main(){uv=(a+1.)*.5;gl_Posit
 const fragment=`precision highp float;varying vec2 uv;
 uniform sampler2D image;uniform sampler2D soft;uniform sampler2D deep;
 uniform vec2 sourceSize;uniform vec2 targetSize;uniform vec2 outputSize;uniform vec2 origin;uniform vec2 center;uniform vec2 halfSize;
-uniform float exponent;uniform float panel;uniform float level;uniform float baseBlur;uniform float progressive;uniform float saturation;uniform float specular;uniform float opacity;
+uniform float exponent;uniform float panelRadius;uniform float level;uniform float baseBlur;uniform float progressive;uniform float saturation;uniform float specular;uniform float opacity;
 vec3 readImage(sampler2D tex,vec2 p){return texture2D(tex,vec2(p.x/sourceSize.x,1.-p.y/sourceSize.y)).rgb;}
 vec4 sampleScene(vec2 p){
  vec2 delta=p-center;vec2 a=abs(delta/halfSize);float q=pow(pow(a.x,exponent)+pow(a.y,exponent),1./exponent);
  float t=max(0.,1.-q*q);float f=t*t*t*(4.-3.*t);float k=1.-1./(1.+level/6.);
  vec2 point=origin+p-delta*k*f;float depth=t;float volume=pow(min(q,1.),3.)*max(0.,1.-q)*8.;vec2 normal=delta/halfSize;
- if(panel>.5){
-  vec2 halfBox=targetSize*.5-vec2(12.);float r=min(28.,min(halfBox.x,halfBox.y)*.3);vec2 v=abs(p-targetSize*.5)-(halfBox-vec2(r)),pos=max(v,0.);
-  float n=2.4;float l=pow(pow(pos.x,n)+pow(pos.y,n),1./n);float sd=l+min(max(v.x,v.y),0.)-r;
-  if(sd>=0.)return vec4(0.);
-  vec2 g=l>.001?pow(pos,vec2(n-1.))*pow(l,1.-n):(v.x>v.y?vec2(1.,0.):vec2(0.,1.));
-  float distance=-sd/max(length(g),.001);float band=min(16.,min(r*.8,min(halfBox.x,halfBox.y)*.2));
+ if(panelRadius>.5){
+  // The host clips the ink to cubicFramePath. Project to the nearer half
+  // corner for lighting only, using its exact (.28,0), (.64,0), (.82,.18) controls.
+  vec2 halfBox=targetSize*.5;
+  float r=panelRadius;
+  vec2 v=abs(p-halfBox)-(halfBox-vec2(r));
+  bool right=v.x>v.y;
+  vec2 g=right?vec2(1.,0.):vec2(0.,1.);
+  float distance=r-max(v.x,v.y);
+  if(min(v.x,v.y)>0.){
+   float u=min(min(v.x,v.y)/r,.82),s=u/.82;
+   for(int j=0;j<2;++j){
+    s=clamp(s-(s*(.84+s*(.24-.26*s))-u)/(.84+s*(.48-.78*s)),0.,1.);
+   }
+   float slope=.54*s*s/(.84+s*(.48-.78*s));
+   g=right?vec2(1.,slope):vec2(slope,1.);
+   distance=(distance-r*.18*s*s*s)/length(g);
+  }
+  float band=min(16.,min(r*.8,min(halfBox.x,halfBox.y)*.2));
   depth=clamp(distance/max(band,.01),0.,1.);volume=64.*pow(depth*(1.-depth),3.);normal=normalize(g)*sign(p-targetSize*.5);
   point=origin+p-normal*(level/3.)*band*.18*volume;q=1.-depth;
  }
  vec3 color=readImage(image,point);
  if(baseBlur>.001||progressive>.001){vec3 b=baseBlur>.001?readImage(soft,point):color;vec3 d=progressive>.001?readImage(deep,point):b;color=mix(color,mix(b,d,depth),smoothstep(0.,.4,depth));}
  vec3 tint=mix(vec3(.97),mix(vec3(.79,.88,1.),vec3(.94,.81,.98),clamp(normal.y*.5+.5,0.,1.)),saturation/3.);
- if(panel>.5){color=mix(color,vec3(.94,.95,1.),opacity*smoothstep(0.,.08,depth));color+=specular*volume*(dot(normal,normalize(vec2(-.55,-.8)))*.035+.008)*vec3(.86,.9,1.);}
+ if(panelRadius>.5){color=mix(color,vec3(.94,.95,1.),opacity*smoothstep(0.,.08,depth));color+=specular*volume*(dot(normal,normalize(vec2(-.55,-.8)))*.035+.008)*vec3(.86,.9,1.);}
  color=mix(color,tint,specular*.09*volume);
  return vec4(color,1.);
 }
@@ -170,7 +184,7 @@ function createPool(){
    const parameters = transmission
      ? {strength: transmission.strength,
        preserveAlpha: preserveAlpha ? 1 : 0, saturation: material.specularSaturation, specular: material.specularOpacity}
-     : {exponent:frame.exponent,panel:frame.panel?1:0,level:material.refractionLevel,baseBlur:material.blurLevel,progressive:material.progressiveBlur,saturation:material.specularSaturation,specular:material.specularOpacity,opacity:material.glassOpacity};
+     : {exponent:frame.exponent,panelRadius:frame.panel?panelCorner(width,height):0,level:material.refractionLevel,baseBlur:material.blurLevel,progressive:material.progressiveBlur,saturation:material.specularSaturation,specular:material.specularOpacity,opacity:material.glassOpacity};
    if (transmission) {
     gl.uniform2f(at('blurSigmas'), ...sigmas);
     gl.uniform2f(at('filtered'), Number(baseRadius > 0), Number(deepRadius > 0));
