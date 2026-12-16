@@ -9,7 +9,6 @@ for (const file of await readdir('docs')) if (file.endsWith('.md')) await copyFi
 const comparison = await readFile('docs/hover-comparison.html', 'utf8');
 const edgeGuard = await readFile('showcase/mobile-review/alvenx-viewport.mjs', 'utf8');
 await writeFile(join(docs, 'hover-comparison.html'), comparison.replace('</head>',
-  '<style>@media (any-pointer:coarse){html{overscroll-behavior-y:none}}</style>' +
   '<script type="module">' + edgeGuard + '</script></head>'));
 await copyFile('tokens.json', join(output, 'tokens.json'));
 // Reviewed records are public/sanitized. Do not copy local docs/validation,

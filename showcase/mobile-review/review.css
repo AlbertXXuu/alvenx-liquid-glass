@@ -1,6 +1,5 @@
 :root{font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:#F0F2FB;font-synthesis:none;color-scheme:light}
 body{margin:0}
-@media (any-pointer:coarse){html{overscroll-behavior-y:none}}
 *{box-sizing:border-box}
 button,input{font:inherit}
 a{color:#5468A1;text-underline-offset:5px}
