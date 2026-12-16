@@ -4,6 +4,12 @@
   isolation: isolate;
 }
 
+/* Give the desktop volume more vertical room. The camera uses one common
+   scale for the renderer, native editor and hit paths. */
+@media (min-width: 1001px) and (pointer: fine) {
+  .lab .stage.budding-contact-viewport { aspect-ratio: 5 / 3; }
+}
+
 .budding-contact-art {
   position: absolute;
   inset: 0;
@@ -159,6 +165,7 @@
   .budding-contact-size .parameter-label { padding-inline-start: 2px; }
   .alvenx-design .budding-contact-size .parameter-number-glass { width: 56px; }
   .alvenx-design .budding-contact-size .parameter-number-glass > .field-hit { padding-inline: 7px; }
+  .alvenx-design.lab .budding-contact-size .glass-hit .parameter-number { padding-inline: 3px; }
 }
 
 @media(forced-colors: active) {

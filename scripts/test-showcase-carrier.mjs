@@ -67,6 +67,34 @@ for (const side of ['first', 'second']) {
   }
 }
 
+// Opposite walls constrain the diagonal contact normal. Continuing to press
+// must never restore the pointer-down centre while the finger is still down.
+for (const mirror of [false, true]) {
+  const x = value => mirror ? 1000 - value : value;
+  const y = value => mirror ? 560 - value : value;
+  const corner = motion.contactRestingFrame([1, 1]);
+  Object.assign(corner.first, {x: x(164), y: y(396)});
+  Object.assign(corner.second, {x: x(731), y: y(224)});
+  for (const side of ['first', 'second']) {
+    let previous = 0;
+    for (let advance = 0; advance <= 265; advance += 2) {
+      const target = side === 'first' ? {x: x(164 + advance), y: y(396 + advance / 2)}
+        : {x: x(731 - advance), y: y(224 - advance / 2)};
+      const pressed = motion.contactPush(corner, side, target, [.62, .62]);
+      assert(pressed.fits);
+      const travel = Math.abs(pressed.frame[side].x - corner[side].x);
+      assert(travel >= previous - 4, 'Corner contact jumped back while pressed');
+      previous = travel;
+      if (pressed.fuse) {
+        assert(pressed.overtravel >= pressed.threshold);
+        assert.equal(geometry.contactContourPaths(pressed.frame).length, 2);
+        break;
+      }
+      assert(advance < 264, 'Diagonal contact never reached fusion');
+    }
+  }
+}
+
 const right = motion.contactMoveFused(sphere, {x: 802, y: 251});
 const mirrored = motion.contactOpeningFrame(1, [1, 1], right, 'first');
 assert(mirrored.first.x > mirrored.second.x);

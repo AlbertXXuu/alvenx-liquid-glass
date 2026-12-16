@@ -23,6 +23,12 @@ To check the handoff, `scripts/test-showcase-carrier.mjs` samples both orientati
 
 ## Renderer and verification
 
+The desktop stage uses a 5:3 frame with a fine pointer above 1000 CSS pixels. At a width of 1120 pixels the frame is 672 pixels high. The projection keeps a common scale on both axes. Compact touch layouts retain their original framing.
+
+During diagonal compression the two centres can reach opposite limits. The solver spends the remaining separation along an available axis. When a sample cannot fit, the display keeps the last accepted pose. To reproduce the corner case, place the sphere at the lower left and the chamber at the upper right. Push the sphere to the right along the bottom edge, keep holding through contact and then release. Repeat in reverse and at both size limits.
+
+The WebGL contact pass preserves each face's transmission. Two signed distances bound the patch. Pressure strengthens local shading, the light direction selects the brighter lip, and the opposing lip returns a softer reflection. The patch fades as the bridge opens. Compare stacked bodies at size 0.66 and deformation 0.62 under opposite light directions, then check separated and fully merged frames. The [PBRT reflection model](https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission) and [microfacet discussion](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory), reviewed December 16, 2026, informed the lighting cues. Their strengths are tuned for this display.
+
 `src/budding-contact-geometry.ts` computes the signed field, hit test and closed cubic SVG paths. Neighbouring path segments have mirrored control handles at each endpoint. `src/volume-renderer.js` samples the equivalent field for coverage, normals, reflected studio light, refraction and shadow. `BuddingContactPreview.tsx` owns the input, controls, gesture capture and shared clock. The SVG fallback preserves interaction with simplified lighting.
 
 This is an interactive 2.5D approximation. The [contact study](https://doi.org/10.1017/jfm.2024.722), [liquid bridge analysis](https://arxiv.org/abs/physics/9903017) and [Basilisk separation example](https://basilisk.fr/src/no-coalescence.h) informed the model. Sources reviewed December 11–14, 2026.

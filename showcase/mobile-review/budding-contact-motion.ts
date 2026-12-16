@@ -168,7 +168,22 @@ function placeApart(moving: BuddingContactLobe, still: BuddingContactLobe, axis:
   const placed = centreWithinField(moving, along(moving, axis, needed));
   const available = projectedSeparation({moving: placed, still}, axis);
   if (available >= spacing - .02) return {moving: placed, still};
-  return {moving: placed, still: centreWithinField(still, along(still, axis, available - spacing))};
+  const pair = {moving: placed, still: centreWithinField(still, along(still, axis, available - spacing))};
+  // Opposite walls can absorb part of both normal displacements. Recover the
+  // missing projection along the free coordinate, starting with the gripped
+  // body. Use the larger normal component first to minimise lateral travel.
+  const order = Math.abs(axis.x) >= Math.abs(axis.y) ? ['x','y'] as const : ['y','x'] as const;
+  for (const key of order) {
+    if (Math.abs(axis[key]) < 1e-6) continue;
+    for (const name of ['moving','still'] as const) {
+      const missing = spacing - projectedSeparation(pair, axis);
+      if (missing < .02) return pair;
+      const body = pair[name];
+      const delta = (name === 'moving' ? missing : -missing) / axis[key];
+      pair[name] = centreWithinField(body, {...body, [key]: body[key] + delta});
+    }
+  }
+  return pair;
 }
 
 function dent(lobe: BuddingContactLobe, axis: Point, amount: number): BuddingContactLobe {
@@ -186,7 +201,7 @@ export function contactPush(frame: BuddingContactFrame, side: ContactSide, targe
   const overtravel = Math.max(0, separation - gap);
   const threshold = clamp(Math.min(moving.rx, moving.ry, still.rx, still.ry) * .34, 27, 51);
   if (overtravel === 0) {
-    return {frame: {...frame, [side]: intended, separation: axis}, overtravel, threshold, fuse: false};
+    return {frame: {...frame, [side]: intended, separation: axis}, overtravel, threshold, fuse: false, fits: true};
   }
   const pressure = clamp(overtravel / threshold, 0, 1);
   const movingIndex = side === 'first' ? 0 : 1;
@@ -196,8 +211,8 @@ export function contactPush(frame: BuddingContactFrame, side: ContactSide, targe
   const film = mix(separation, .12, phase(pressure, 0, .26));
   const spacing = contactSpacing(pressedMoving, pressedStill, axis) + film;
   const placement = placeApart(pressedMoving, pressedStill, axis, spacing);
-  // Clamping may consume the available travel at a corner. Keep the last
-  // unconstrained shape there and leave the usual fusion threshold available.
+  // A nearly vertical normal may be impossible even with both centres at
+  // opposite edges. Let the caller retain the last accepted contact in that case.
   const fits = projectedSeparation(placement, axis) >= spacing - .05;
   // Move the pair together if a bulging shoulder reaches the stage edge.
   // Independent clamping here would change the separation or create overlap.
@@ -218,7 +233,7 @@ export function contactPush(frame: BuddingContactFrame, side: ContactSide, targe
   }
   const move = (body: BuddingContactLobe) => ({...body, ...along(body, shift, 1)});
   const next = fits ? {...frame, [side]: move(placement.moving), [stillSide]: move(placement.still), separation: axis} : frame;
-  return {frame: next, overtravel, threshold, fuse: fits && overtravel >= threshold};
+  return {frame: next, overtravel, threshold, fits, fuse: fits && overtravel >= threshold};
 }
 
 export function contactSettle(frame: BuddingContactFrame, side: ContactSide, sizes: ContactSizes, release = 0): BuddingContactFrame {

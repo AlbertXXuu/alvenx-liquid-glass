@@ -332,6 +332,8 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       Math.min(1, deformations[1] * scale),
     ];
     const pressed = contactPush(base, side, target, scaledDeformations);
+    // The drag base is the pointer-down pose, not the most recent pressed pose.
+    if (!pressed.fits) return;
     publish({...rear, frame: pressed.frame, owner: latest.current.owner, overtravel: pressed.overtravel});
     if (pressed.fuse) beginFusion(pressed.frame, side);
   }

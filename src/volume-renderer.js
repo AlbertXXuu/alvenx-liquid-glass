@@ -142,26 +142,34 @@ float interiorPotential(vec2 p) {
   surface = mix(surface, mix(reflected, vec3(1.0), 0.75),
     0.235 * focus * specularGain * min(1.0, refraction));
 ` + FRAGMENT.slice(outer, composite) + `
-  // At close range the two sides see each other instead of the studio.
-  // Attenuate the air/glass rim while keeping two independent silhouettes.
+  // Each face keeps its own transmission. The opposing face screens the
+  // softbox locally, returning a narrow glint inside the illuminated lip.
   if (u_contact_single < 0.5 && u_contact_join < 25.0) {
     float pressure = max(u_contact_first_dent.z, u_contact_second_dent.z);
-    float coupling = smoothstep(0.0, 4.0, pressure) * (1.0 - smoothstep(0.0, 25.0, u_contact_join));
+    float coupling = smoothstep(0.0, 3.0, pressure) * (1.0 - smoothstep(0.0, 25.0, u_contact_join))
+      * (1.0 - smoothstep(1.25, 42.0, u_contact_bridge_size.y));
     if (coupling > 0.0) {
       float a = parentDistance(p), b = childDistance(p);
-      float gap = a + b;
+      float gap = max(0.0, a + b);
       float reach = 14.0 + min(10.0, pressure * 0.42);
-      float film = coupling * (1.0 - smoothC2((max(a, b) - 0.5) / reach))
-        * (1.0 - smoothC2((gap - 0.5) / 20.0));
-      float bend = clamp((a - b) / (2.0 * reach), -1.0, 1.0);
-      vec2 axis = normalize(u_contact_second.xy - u_contact_first.xy);
-      // The broad wall reflections are opposite on either side of the
-      // film. Reuse the field and studio walls without another blur pass.
-      vec3 adjacent = mix(vec3(0.546, 0.682, 0.913), vec3(0.742, 0.660, 0.916),
-        0.5 + 0.25 * bend * dot(axis, light.xy));
-      vec3 tint = mix(environment(p), adjacent, min(0.4, 0.185 * specularGain));
-      surface = mix(surface, tint, film);
-      coverage = mix(coverage, 1.0, film * (1.0 - smoothstep(0.5, 3.0, gap)));
+      float nearFace = coupling * (1.0 - smoothC2(max(a, b) / reach))
+        * (1.0 - smoothC2(gap / 15.0));
+      if (nearFace > 0.0) {
+        vec2 axis = normalize(u_contact_first_dent.xy - u_contact_second_dent.xy);
+        float alignment = dot(axis, incident) * inversesqrt(dot(incident, incident) + 0.015);
+        float side = smoothstep(-aa, aa, b - a) * 2.0 - 1.0;
+        float exposure = 0.5 + 0.5 * side * alignment;
+        float depth = max(0.0, -min(a, b));
+        float width = max(aa, 1.25);
+        float shade = exp(-depth / 5.8) * (0.05 + 0.12 * (1.0 - exposure));
+        float rim = (depth - 1.65) / width;
+        float glint = exp(-rim * rim) * (0.10 + 0.62 * exposure * exposure);
+        float caustic = (depth - 6.2) / 3.1;
+        float bounce = exp(-caustic * caustic) * (1.0 - exposure) * 0.29 * min(refraction, 1.0);
+        vec3 returnLight = mix(reflected, vec3(1.0), 0.74);
+        surface *= 1.0 - nearFace * shade;
+        surface = mix(surface, returnLight, clamp(nearFace * (glint + bounce) * specularGain, 0.0, 0.92));
+      }
     }
   }
 ` + FRAGMENT.slice(composite);
