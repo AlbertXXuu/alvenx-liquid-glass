@@ -2,12 +2,17 @@
 
 本包将 v6 小样的组件与设计规则抽取成独立项目；不携带完整 Agent 业务、对话历史或主页面导航。当前目标是 React 19、TypeScript 与 Vite。消费项目能运行，并不代表它的背景、字体、浏览器和长文本已经视觉验收。
 
+## 选定版本并安装
+
+本分支记录稳定库 `v1.4.1`。复现官网轻触回弹、文字透镜和玻璃分合，请固定到 [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216)，对应组件包 `1.5.0-agent.20`。两种版本任选其一，具体下载、构建和校验步骤见 [README](../README.md)。在 React 19 宿主中安装所选发行的 `.tgz`。自行构建时，从同一标签运行 `npm ci`、`npm run build`、`npm run pack:kit`，组件包位于 `releases/`，网页预览位于 `site-dist/`。
+
 ## 包入口与生命周期
 
 实际公开入口为 `@alvenx/liquid-glass`，样式为 `@alvenx/liquid-glass/styles.css`；可选本地字体入口为 `@alvenx/liquid-glass/fonts.css`。根容器使用 `.alvenx-design`，避免全局覆盖宿主页面。当前导出、类型和资源路径已经过独立消费项目的安装、构建及浏览器检查，实际签名可查看随包 `dist/index.d.ts`。
 
 | 导出 | 用途与宿主责任 |
 | --- | --- |
+| `VolumeBuddingLink` | 玻璃球与展开链接，共享时钟、组件样式和首次加载脚本见 [入口接入说明](budding-volume.md) |
 | `LiquidControl` | 通用 button／field／circle／thumb 光学外壳；宿主提供 id、clock、children、尺寸与实际业务行为 |
 | `MenuToggle` | 官网同款双横线导航按钮，44×44 px，展开变为关闭图标；提供 expanded、controls 与原生事件，详见 [导航规范](navigation.md) |
 | `GlassSlider` | 连续拖动、B 端部反馈与参数数字输入；提供 value、min、max、step、onChange；可选 locale 默认 en，不能只绑定展示数字 |

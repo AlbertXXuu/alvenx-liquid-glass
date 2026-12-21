@@ -2,39 +2,53 @@
 
 # AlvenX Liquid Glass
 
-Full pearl volumes, refractive controls, and continuous motion. An independent React 19 design kit with a live material playground, a precise design specification, and measured rendering evidence.
+React 19 components for refractive controls, continuous glass contours and editable surfaces.
 
-**[Explore the live showcase](https://alvenx.com/ui/)** · [Design language](docs/design-language.md) · [Integration guide](docs/integration.md) · [Performance comparison](https://alvenx.com/ui/docs/hover-comparison.html)
+**[Open the live showcase](https://alvenx.com/ui/)** · [Design language](docs/design-language.md) · [Integration guide](docs/integration.md) · [Performance comparison](https://alvenx.com/ui/docs/hover-comparison.html)
 
-[![The live AlvenX pearl volume and glass controls](public/social-preview.png)](https://alvenx.com/ui/)
+[![AlvenX glass controls](public/social-preview.png)](https://alvenx.com/ui/)
 
-**Publication status:** The [homepage](https://alvenx.com/) uses **1.4.1 VolumeBuddingLink**, adding independent local pulling and damped release to the accepted 1.4.0 material and shape. Its [publication record](docs/releases/1.4.1/publication.md) identifies the installed package, source and deployed resources. The [showcase](https://alvenx.com/ui/) remains on 1.3.2 with the [navigation presentation correction](docs/releases/1.3.2/navigation-typography/publication.md). These are independently pinned surfaces.
+## Choose a version
 
-The [R6 startup review](docs/reviews/2026-10-22/budding-entry/r6/publication.md) and [R7 continuous-material review](docs/reviews/2026-10-22/budding-entry/r7/publication.md) preserve the owner-accepted [R5 curved chamber](docs/reviews/2026-10-22/budding-entry/r5/publication.md). Their first frame, shader readiness, reversible toggle and mobile-edge correction were promoted into 1.4.0. Static visibility is distinct from live material readiness; no literal zero delay is claimed. Physical iOS experience remains separate from browser emulation.
+| Goal | Source tag | Installable package |
+| --- | --- | --- |
+| Use the stable library described on `main` | [v1.4.1](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/v1.4.1) · `b3bca3c` | [alvenx-liquid-glass-1.4.1.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/v1.4.1/alvenx-liquid-glass-1.4.1.tgz) |
+| Reproduce the website entrance and interactive showcase verified on December 22, 2026 | [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216) · `1df86e7` | [alvenx-liquid-glass-1.5.0-agent.20.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/ui-explore-spring-20261216/alvenx-liquid-glass-1.5.0-agent.20.tgz) |
 
-Version **1.3.2** brings the horizontal demonstration into the opening view. A compact gradient title and Replay control replace the long introduction and separate first-section heading. Slow budding plays once when the stage first becomes visible in the foreground; Replay then starts another cycle. The showcase defaults to English and offers a dedicated Language selector for a complete Chinese presentation, with MiSans readiness checked before switching. The reusable `MenuToggle` preserves the official site's two-line navigation pattern. See [the 1.3.2 record and validation status](docs/releases/1.3.2/README.md).
+The stable release includes `VolumeBuddingLink` with independent pulling and spring return. The [1.4.1 publication record](docs/releases/1.4.1/publication.md) documents that release. The later preview adds touch feedback, the editable text lens and the interactive glass separation and fusion demo. Choose one version of the package per application.
 
-Version **1.3.0** added the original reusable `BuddingLink`: one empty mother form grows through a soft connection into a native link chamber, using the existing actual-backdrop glass material. Its API remains available; the homepage now uses `VolumeBuddingLink` in that position. See [the historical 1.3.0 record](docs/releases/1.3.0/README.md).
+The [homepage entrance manifest](https://alvenx.com/ui/homepage-entry-manifest.json) identifies the installed component. The [showcase manifest](https://alvenx.com/ui/showcase-manifest.json) identifies the deployed build. Compare `sourceCommit` in each with the chosen tag. Both pointed to `1df86e71b16060333aa58272aad6957e80b994d1` on the date above. The preview descends from the stable source and builds independently.
 
-Version **1.3.1** moved only the typed-text start inside the existing message field. Its field dimensions, contour, send button and placement remain the accepted baseline; none of the independent A/B/C sizing variants was selected. See [the measured correction](docs/releases/1.3.1/README.md). Authoring specifications are in Chinese; product and demonstration copy defaults to English, with Chinese available by explicit choice in the current source showcase.
+## Run from source
 
-The [19 October review ledger](docs/reviews/2026-10-19/README.md) preserves the rejected R1, intermediate self-review, R2/R3 screenshots, source snapshots and their original acceptance status. Those historical review URLs and records remain separate from the current release. Neither publication nor this revision changes the recorded v6 acceptance or grants a reuse license.
+Use Node.js 22.13 or later in the 22.x line and npm. Clone one of the two tags into a new directory.
 
-The current showcase keeps the volume, motion controls and material parameters in one section with normal document scrolling. Expanding Surface parameters does not pin, resize or restyle the horizontal form. The default specimen uses English; editing it in Chinese retains immediate native drafts, IME composition and font-ready specimen updates. Ask anything keeps its local message Easter egg. The homepage entrance remains between Explore the work and GitHub, revealing its “explore me!” chamber through continuous growth.
+```sh
+git clone --branch v1.4.1 --single-branch https://github.com/AlbertXXuu/alvenx-liquid-glass.git glass-stable
+cd glass-stable
+```
 
-## Try it locally
+For the [published preview](https://alvenx.com/ui/releases/ui-explore-spring-20261216/), start from the same parent directory and choose this checkout instead.
 
-Use Node.js **22.13+** (or Node 20.19+ supported by the kit), npm, and React 19:
+```sh
+git clone --branch ui-explore-spring-20261216 --single-branch https://github.com/AlbertXXuu/alvenx-liquid-glass.git glass-showcase
+cd glass-showcase
+```
+
+Run these commands in the selected checkout.
 
 ```sh
 npm ci
-npm run dev
+npm run check
+npm run build
+npm run preview
 ```
 
-Open `http://127.0.0.1:5174/`. Drag the sliders beyond their endpoints, re-grab during the return, move the lens across text, and edit the material values directly. Reset restores the material defaults, including **glass background opacity 0.3**. Both blur ranges remain **0–6 px**.
+Open [the production build](http://127.0.0.1:4174/). For live editing, stop the preview server and run `npm run dev` at [port 5174](http://127.0.0.1:5174/). The build writes the library and types to `dist/` and the demonstration to `site-dist/`. The [preview ZIP](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-explore-spring-20261216) contains the website overlay with versioned asset paths. Use the source build above to run the demo locally.
 
-## What is included
+## Stable library components
 
+- `VolumeBuddingLink` provides the [glass entrance](docs/budding-volume.md) with a native link, an optional early activation script and independent local pulls.
 - `BuddingLink`: one continuous mother/neck/chamber, native reveal/link semantics and real layout growth.
 - `MenuToggle`: canonical two-line mobile navigation, a native 44 px button with controlled disclosure state.
 - `LiquidControl`: contour-matched button, field, lens and circular control surfaces.
@@ -44,18 +58,25 @@ Open `http://127.0.0.1:5174/`. Drag the sliders beyond their endpoints, re-grab 
 - `ControlledScene` and `ControlledSource`: opt-in shared SVG sources for displacement inside a lens, including engines where SVG backdrop displacement is unavailable.
 - Scoped CSS, blue/indigo/violet tokens, canonical AlvenX assets, Instrument Sans and MiSans with their individual licenses.
 
-Large forms use an analytic 2.5D environment approximation. Small glass controls can refract the actual browser backdrop where supported. The current showcase instead demonstrates an explicitly registered SVG scene: the visible background and its lens share the same source. This is real displacement of that source, without arbitrary DOM backdrop capture. Text and native fields outside the lens remain clear and selectable. See the [compatibility contract](docs/compatibility.md).
+Large forms use an analytic 2.5D environment approximation. Smaller controls can refract the browser backdrop where supported. The stable demo also shows displacement of a registered SVG scene. See the [compatibility contract](docs/compatibility.md).
 
-## Use in another React project
+## Install in a React 19 app
 
-Build and create a local package; the versioned tarball can be installed directly. The package is **not published to the npm registry**.
+Use React 19 and React DOM 19. Download the selected tarball above into the app directory. Check its SHA-256 against `SHA256SUMS.txt` on the [stable release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/v1.4.1) or [preview release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-explore-spring-20261216). The package is distributed through GitHub Releases with all rights reserved. It is unpublished on the npm registry.
+
+For the stable package, run this in the consuming app.
 
 ```sh
-npm run build
-npm run pack:kit
-# In your React 19 project:
-npm install ./alvenx-liquid-glass-1.3.2.tgz
+npm install ./alvenx-liquid-glass-1.4.1.tgz
 ```
+
+For the website preview, use its exact file name.
+
+```sh
+npm install ./alvenx-liquid-glass-1.5.0-agent.20.tgz
+```
+
+To test your own changes, run `npm run build` and `npm run pack:kit` in the source checkout. Copy the generated `.tgz` from `releases/` into the app directory and run the matching install command. Release checksums apply to the published files.
 
 ```tsx
 import {
@@ -120,7 +141,7 @@ Automatic backdrop rendering selects SVG backdrop refraction in validated Chromi
 
 Raw machine-specific audit files stay local in ignored `docs/validation/`; the public comparison embeds its relevant screenshots and measurements. Source checks regenerate their own reports. Historical validation is identified by version rather than presented as a test of later changes.
 
-With Playwright CLI available, run the real showcase header, narrow-layout and navigation checks against an open local or public showcase:
+With Playwright CLI available, run the real showcase header, narrow-layout and navigation checks against the matching local build from this branch.
 
 ```sh
 playwright-cli -s=glass-qa open http://127.0.0.1:5174/
@@ -138,9 +159,9 @@ playwright-cli -s=glass-qa close
 | [Runtime quality](docs/runtime-quality.md) | Scheduling, buffers, cache, pixel budgets and measured costs |
 | [Compatibility](docs/compatibility.md) | Rendering probes, automatic selection and validation boundaries |
 | [Baseline and checklist](docs/baseline-and-checklist.md) | Acceptance identity and versioned checks |
-| [1.3.2 release record](docs/releases/1.3.2/README.md) | Current opening, first-visible budding, explicit language selection and validation status |
+| [1.3.2 release record](docs/releases/1.3.2/README.md) | Historical opening, playback and language selection |
 | [1.4.0 homepage record](docs/releases/1.4.0/publication.md) | Accepted entrance source, deployment, package and browser evidence |
-| [1.4.1 interaction record](docs/releases/1.4.1/publication.md) | Local pulling, independent lobes, release and current production checks |
+| [1.4.1 interaction record](docs/releases/1.4.1/publication.md) | Local pulling, independent lobes and release checks at publication |
 | [Development archive](docs/maintenance/archive-20261023/README.md) | Completed intermediate work, retained sources and reversible local retrieval |
 | [1.2.0 release record](docs/releases/1.2.0/README.md) | Historical production changes, publication identities and device acceptance boundaries |
 | [Attribution](docs/attribution.md) | References and individual asset notices |
