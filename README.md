@@ -13,25 +13,26 @@ React 19 components for refractive controls, continuous glass contours and edita
 | Goal | Source tag | Installable package |
 | --- | --- | --- |
 | Use the stable library described on `main` | [v1.4.1](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/v1.4.1) · `b3bca3c` | [alvenx-liquid-glass-1.4.1.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/v1.4.1/alvenx-liquid-glass-1.4.1.tgz) |
-| Reproduce the website entrance and interactive showcase verified on December 22, 2026 | [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216) · `1df86e7` | [alvenx-liquid-glass-1.5.0-agent.20.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/ui-explore-spring-20261216/alvenx-liquid-glass-1.5.0-agent.20.tgz) |
+| Reproduce the website homepage entrance | [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216) · `1df86e7` | [alvenx-liquid-glass-1.5.0-agent.20.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/ui-explore-spring-20261216/alvenx-liquid-glass-1.5.0-agent.20.tgz) |
+| Reproduce the current interactive showcase | [ui-iphone-safari-20261222](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-iphone-safari-20261222) · `327eb38` | [alvenx-liquid-glass-1.5.0-agent.21.tgz](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/ui-iphone-safari-20261222/alvenx-liquid-glass-1.5.0-agent.21.tgz) |
 
 The stable release includes `VolumeBuddingLink` with independent pulling and spring return. The [1.4.1 publication record](docs/releases/1.4.1/publication.md) documents that release. The later preview adds touch feedback, the editable text lens and the interactive glass separation and fusion demo. Choose one version of the package per application.
 
-The [homepage entrance manifest](https://alvenx.com/ui/homepage-entry-manifest.json) identifies the installed component. The [showcase manifest](https://alvenx.com/ui/showcase-manifest.json) identifies the deployed build. Compare `sourceCommit` in each with the chosen tag. Both pointed to `1df86e71b16060333aa58272aad6957e80b994d1` on the date above. The preview descends from the stable source and builds independently.
+The [homepage entrance manifest](https://alvenx.com/ui/homepage-entry-manifest.json) identifies the installed component. The [showcase manifest](https://alvenx.com/ui/showcase-manifest.json) identifies the deployed build. Compare `sourceCommit` in each with the chosen tag. The homepage points to `1df86e71b16060333aa58272aad6957e80b994d1`. The showcase points to `327eb3880f358ed80b156d5ade910badd48885ef` after the December 22, 2026 release. The [previous showcase](https://alvenx.com/ui/releases/ui-explore-spring-20261216/) remains available. The preview descends from the stable source and builds independently.
 
 ## Run from source
 
-Use Node.js 22.13 or later in the 22.x line and npm. Clone one of the two tags into a new directory.
+Use Node.js 22.13 or later in the 22.x line and npm. Clone the selected tag into a new directory.
 
 ```sh
 git clone --branch v1.4.1 --single-branch https://github.com/AlbertXXuu/alvenx-liquid-glass.git glass-stable
 cd glass-stable
 ```
 
-For the [published preview](https://alvenx.com/ui/releases/ui-explore-spring-20261216/), start from the same parent directory and choose this checkout instead.
+For the [published showcase](https://alvenx.com/ui/releases/ui-iphone-safari-20261222/), start from the same parent directory and choose this checkout instead.
 
 ```sh
-git clone --branch ui-explore-spring-20261216 --single-branch https://github.com/AlbertXXuu/alvenx-liquid-glass.git glass-showcase
+git clone --branch ui-iphone-safari-20261222 --single-branch https://github.com/AlbertXXuu/alvenx-liquid-glass.git glass-showcase
 cd glass-showcase
 ```
 
@@ -62,7 +63,7 @@ Large forms use an analytic 2.5D environment approximation. Smaller controls can
 
 ## Install in a React 19 app
 
-Use React 19 and React DOM 19. Download the selected tarball above into the app directory. Check its SHA-256 against `SHA256SUMS.txt` on the [stable release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/v1.4.1) or [preview release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-explore-spring-20261216). The package is distributed through GitHub Releases with all rights reserved. It is unpublished on the npm registry.
+Use React 19 and React DOM 19. Download the selected tarball above into the app directory. Check its SHA-256 against `SHA256SUMS.txt` on the [stable release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/v1.4.1), [homepage release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-explore-spring-20261216), or [showcase release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-iphone-safari-20261222). The package is distributed through GitHub Releases with all rights reserved. It is unpublished on the npm registry.
 
 For the stable package, run this in the consuming app.
 
@@ -70,10 +71,14 @@ For the stable package, run this in the consuming app.
 npm install ./alvenx-liquid-glass-1.4.1.tgz
 ```
 
-For the website preview, use its exact file name.
+For the homepage entrance, install the .20 package. To reproduce the current showcase in an app, install the .21 package.
 
 ```sh
 npm install ./alvenx-liquid-glass-1.5.0-agent.20.tgz
+```
+
+```sh
+npm install ./alvenx-liquid-glass-1.5.0-agent.21.tgz
 ```
 
 To test your own changes, run `npm run build` and `npm run pack:kit` in the source checkout. Copy the generated `.tgz` from `releases/` into the app directory and run the matching install command. Release checksums apply to the published files.
