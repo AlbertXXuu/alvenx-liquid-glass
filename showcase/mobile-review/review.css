@@ -1,4 +1,4 @@
-:root{font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:#F0F2FB;font-synthesis:none;color-scheme:light}
+:root{--lab-viewport-base:#F0F2FB;font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:var(--lab-viewport-base);font-synthesis:none;color-scheme:light}
 body{margin:0}
 *{box-sizing:border-box}
 button,input{font:inherit}
@@ -509,6 +509,9 @@ button,input,a,pre{touch-action:manipulation}
   radial-gradient(circle at 68% 88%,rgb(79 70 229/.14),transparent 38%),
   linear-gradient(145deg,#FBFDFF 0%,#F1F7FF 49%,#E7F1FF 100%)}
 .lab::before{position:fixed;z-index:-1;inset:0;content:"";pointer-events:none;background:var(--lab-canvas)}
+/* Keep transformed optical children within the phone's document scroll range
+   during orientation changes without introducing a nested scrolling element. */
+html[data-ax-ios-phone] .lab > main { overflow-x:clip; }
 /* Fade text behind the fixed glass into the matching portion of the room.
    This strip never captures input or applies a filter to the long document. */
 @media screen and (forced-colors:none) {
@@ -535,6 +538,17 @@ button,input,a,pre{touch-action:manipulation}
       background-size:100% 100dvh;
       mask-image:linear-gradient(to top,transparent,rgb(0 0 0/.13) 6px,rgb(0 0 0/.87) 22px,#000 28px);
     }
+  }
+}
+@media screen and (forced-colors:none) {
+  html[data-ax-ios-phone] .lab::before {
+    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px,
+      transparent calc(100% - 30px),var(--lab-viewport-base)),var(--lab-canvas);
+    background-size:100% 100%,100% 100lvh;
+  }
+  html[data-ax-ios-phone] .lab:has(> .ax-product-header)::after {
+    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px),var(--lab-canvas);
+    background-size:100% 100%,100% 100lvh;
   }
 }
 .lab #refraction{padding-top:0;border-top:0}

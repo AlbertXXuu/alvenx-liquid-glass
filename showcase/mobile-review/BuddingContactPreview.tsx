@@ -441,7 +441,9 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   useLayoutEffect(() => {
     if (!canvas.current || !stage.current) return;
     const element = canvas.current, container = stage.current;
-    const renderer: {render(options: Record<string, unknown>): void; destroy(): void} = createGlassPreview(element);
+    const phone = document.documentElement.hasAttribute('data-ax-ios-phone');
+    let renderer = phone ? undefined : createGlassPreview(element);
+    let ambientElapsed = 0;
     visible.current = typeof IntersectionObserver === 'undefined';
     const refresh = () => {
       const nextError = Boolean(element.dataset.error);
@@ -452,6 +454,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     refresh();
     render.current = () => {
       if (!visible.current || failed.current) return;
+      renderer ??= createGlassPreview(element);
       const {direction: light} = clock.studioLight ?? {direction: studioLightDirection(time.current)};
       renderer.render({edge:'pearl', flat:false, lightX:light.x + lightOffset.current.x, lightY:light.y + lightOffset.current.y, studioMotion:true, showGrid:false,
         growth:1, time:time.current, contact:presentation.current.frame, ...clock.material});
@@ -483,9 +486,15 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
     window.addEventListener('blur', endGesture);
     document.addEventListener('visibilitychange', visibility);
     const stop = clock.subscribe((_delta, elapsed) => {
-      if (!visible.current && !manualReplay.current) return false;
+      if (!visible.current && !manualReplay.current) {
+        ambientElapsed = 0;
+        return false;
+      }
       const ambient = visible.current && options.current.settings.ambient && !options.current.reduced && !failed.current;
-      if (ambient) time.current += elapsed / 1000;
+      if (ambient) {
+        time.current += elapsed / 1000;
+        ambientElapsed += elapsed;
+      } else ambientElapsed = 0;
       const target = options.current.reduced ? {x: 0, y: 0} : lightTarget.current;
       const from = lightOffset.current;
       const shifting = Math.hypot(target.x - from.x, target.y - from.y) > .0002;
@@ -512,7 +521,10 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
           motion.current = null;
           animation.finish();
         } else animation.sample(animation.elapsed / animation.duration);
-      } else if (dirty.current || ambient) render.current?.();
+      } else if (dirty.current || (ambient && (!phone || ambientElapsed >= 1000 / 12 - .3))) {
+        ambientElapsed = 0;
+        render.current?.();
+      }
       return ambient || shifting || Boolean(motion.current) || elastic.current.age < elastic.current.duration;
     });
     return () => {
@@ -525,7 +537,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       window.removeEventListener('blur', endGesture);
       document.removeEventListener('visibilitychange', visibility);
       render.current = null;
-      renderer.destroy();
+      renderer?.destroy();
     };
   }, [clock]);
 

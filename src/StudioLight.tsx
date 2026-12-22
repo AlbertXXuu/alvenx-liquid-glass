@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type RefObject } from 'react';
 import { studioLightDirection, studioLightPeriod, type GlassClock, type StudioLight } from './GlassClock';
 
 /** All scene reflectors follow the same studio light, including off-stage controls. */
-export function useStudioLight(clock: GlassClock, root: RefObject<HTMLDivElement | null>, ambient: boolean, reduced: boolean) {
+export function useStudioLight(clock: GlassClock, root: RefObject<HTMLDivElement | null>, ambient: boolean, reduced: boolean, ambientFps = 30) {
   const id = `studio-light-${useId().replace(/[^a-z0-9-]/gi, '')}`;
   const light = useRef<StudioLight>({
     direction: studioLightDirection(0),
@@ -48,14 +48,14 @@ export function useStudioLight(clock: GlassClock, root: RefObject<HTMLDivElement
       // Delayed frames should not jump the direction after a main-thread stall.
       const step = Math.max(0, Math.min(100, elapsed));
       frameBudget += step;
-      if (frameBudget >= 1000 / 30 - .3) {
+      if (frameBudget >= 1000 / ambientFps - .3) {
         time.current = (time.current + frameBudget / 1000) % studioLightPeriod;
         frameBudget = 0;
         paint();
       }
       return true;
     }, 'prepare');
-  }, [clock, root, light, ambient, reduced]);
+  }, [clock, root, light, ambient, reduced, ambientFps]);
 
   return <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }}>
     <defs>
