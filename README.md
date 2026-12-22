@@ -77,7 +77,7 @@ Choose one preview package for your app. Install .20 to reproduce the homepage e
 npm install ./alvenx-liquid-glass-1.5.0-agent.20.tgz
 ```
 
-Install .22 to reproduce the current showcase components.
+Install .23 to reproduce the current showcase components.
 
 ```sh
 npm install ./alvenx-liquid-glass-1.5.0-agent.23.tgz
