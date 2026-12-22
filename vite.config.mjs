@@ -4,7 +4,7 @@ import { Marked } from 'marked';
 import { defineConfig } from 'vite';
 
 const archiveTag = 'ui-apple-language-menu-20261202';
-const releaseTag = 'ui-iphone-volume-20261222';
+const releaseTag = 'ui-safari-edges-20261223';
 const repository = 'https://github.com/AlbertXXuu/alvenx-liquid-glass';
 const recordPaths = {
   en: fileURLToPath(new URL('./docs/design-record.en.md', import.meta.url)),
