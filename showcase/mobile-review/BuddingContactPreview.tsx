@@ -86,6 +86,7 @@ const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPreviewProps>(function BuddingContactPreview(
   {clock, settings, reduced, ariaLabel, fallbackLabel, language, onPlayingChange, placeholder}, ref,
 ) {
+  const phone = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-ax-ios-phone');
   const stage = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const contentRegion = useRef<HTMLDivElement>(null);
@@ -128,6 +129,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   const visible = useRef(false);
   const failed = useRef(false);
   const firstDraw = useRef(false);
+  const phonePresentation = useRef<HTMLCanvasElement>(null);
   const render = useRef<(() => void) | null>(null);
   const dirty = useRef(true);
   const time = useRef(0);
@@ -441,9 +443,9 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
   useLayoutEffect(() => {
     if (!canvas.current || !stage.current) return;
     const element = canvas.current, container = stage.current;
-    const phone = document.documentElement.hasAttribute('data-ax-ios-phone');
     let renderer = phone ? undefined : createGlassPreview(element);
     let ambientElapsed = 0;
+    let presentationContext: CanvasRenderingContext2D | null = null;
     visible.current = typeof IntersectionObserver === 'undefined';
     const refresh = () => {
       const nextError = Boolean(element.dataset.error);
@@ -458,6 +460,17 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       const {direction: light} = clock.studioLight ?? {direction: studioLightDirection(time.current)};
       renderer.render({edge:'pearl', flat:false, lightX:light.x + lightOffset.current.x, lightY:light.y + lightOffset.current.y, studioMotion:true, showGrid:false,
         growth:1, time:time.current, contact:presentation.current.frame, ...clock.material});
+      const output = phonePresentation.current;
+      if (output && !element.dataset.error && element.dataset.renderPixels) {
+        // WebKit can stop presenting the WebGL element after an orientation
+        // change even though the renderer still produces a valid framebuffer.
+        // Copy the completed frame in the same callback, before WebGL discards it.
+        if (output.width !== element.width) output.width = element.width;
+        if (output.height !== element.height) output.height = element.height;
+        presentationContext ??= output.getContext('2d', {alpha: false});
+        if (presentationContext) presentationContext.drawImage(element, 0, 0);
+        else element.dataset.error = 'Volume presentation is unavailable.';
+      }
       dirty.current = false;
       refresh();
       if (!firstDraw.current && !failed.current && element.dataset.renderPixels) {
@@ -539,7 +552,7 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
       render.current = null;
       renderer?.destroy();
     };
-  }, [clock]);
+  }, [clock, phone]);
 
   useLayoutEffect(() => {
     dirty.current = true;
@@ -628,7 +641,11 @@ export const BuddingContactPreview = forwardRef<VolumeStageHandle, ContactPrevie
         onPointerUp={finishGesture}
         onPointerCancel={event => {if (gesture.current?.id === event.pointerId) endGesture();}}
         onLostPointerCapture={event => {if (gesture.current?.id === event.pointerId) endGesture();}}>
-        <canvas ref={canvas} className="volume-canvas" aria-hidden="true" style={{visibility: error || !painted ? 'hidden' : undefined}}/>
+        <canvas ref={canvas} className="volume-canvas" aria-hidden="true"
+          style={{visibility: error || !painted ? 'hidden' : undefined, opacity: phone ? 0 : undefined}}/>
+        {phone && <canvas ref={phonePresentation}
+          className="volume-canvas" data-contact-presentation aria-hidden="true"
+          style={{visibility: error || !painted ? 'hidden' : undefined, pointerEvents:'none'}}/>}
         <svg aria-hidden="true" viewBox="0 0 1000 560" className="budding-contact-art" preserveAspectRatio="xMidYMid meet"
           data-renderer={error ? 'simplified-contact-fallback' : undefined}>
           {(error || !painted) && <>
