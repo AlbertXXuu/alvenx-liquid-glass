@@ -4,7 +4,7 @@
 
 Full pearl volumes, refractive controls, and continuous motion. An independent React 19 design kit with a live material playground, a precise design specification, and measured rendering evidence.
 
-The [1.5.0-agent.21 showcase release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-iphone-safari-20261222) uses Safari's native pull on iPhone and keeps the iPad refresh gesture. The phone presentation blends its viewport edges into the theme color, defers the contact renderer until its stage enters view, and limits idle lighting updates to 12 per second. The touch and animation paths render on their usual clock. Run `npm ci`, `npm run build`, and `npm run preview` from that tag to reproduce the showcase.
+The [1.5.0-agent.22 showcase release](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-iphone-volume-20261222) uses Safari's native pull on iPhone and keeps the iPad refresh gesture. The phone presentation blends its viewport edges into the theme color, defers the contact renderer until its stage enters view, and limits idle lighting updates to 12 per second. On iPhone the volume presents each finished WebGL frame through a 2D canvas so the surface stays visible through viewport changes. The touch and animation paths render on their usual clock. Run `npm ci`, `npm run build`, and `npm run preview` from that tag to reproduce the showcase.
 
 **Local Agent reuse package:** `1.5.0-agent.1` packages the selected B renderer and the zero-blur edge correction the owner reviewed in `4bda813`. It exposes the existing renderer and geometry helpers already used by the Agent vendor fork. Install the local tarball and use the [Agent integration guide](docs/agent-integration.md). See [B integration and limits](docs/balanced-optics.md) for the registered-scene contract.
 
@@ -62,7 +62,7 @@ Build and create a local package; the versioned tarball can be installed directl
 npm run build
 npm run pack:kit
 # In your React 19 project:
-npm install ./alvenx-liquid-glass-1.5.0-agent.21.tgz
+npm install ./alvenx-liquid-glass-1.5.0-agent.22.tgz
 ```
 
 ```tsx
