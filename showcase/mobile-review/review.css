@@ -540,14 +540,43 @@ html[data-ax-ios-phone] .lab > main { overflow-x:clip; }
     }
   }
 }
+/* Give Safari a solid fixed surface at each edge outside the isolated lab.
+   Fade only the inward extensions. The header and optical canvas stay intact. */
+.lab-edge { display:none }
 @media screen and (forced-colors:none) {
+  html[data-ax-ios-phone] body > .lab-edge {
+    display:block;
+    position:fixed;
+    left:0;
+    right:0;
+    z-index:1;
+    background-color:var(--lab-viewport-base);
+    pointer-events:none;
+  }
+  /* WebKit treats boxes up to 10px as thin borders. Leave the fixed
+     header at its 14px offset and paint the upper fade underneath it. */
+  html[data-ax-ios-phone] {
+    --lab-top-edge:max(12px,env(safe-area-inset-top,0px));
+    --lab-bottom-edge:max(12px,env(safe-area-inset-bottom,0px));
+  }
+  .lab-edge-top { top:0; height:var(--lab-top-edge) }
+  .lab-edge-bottom { bottom:0; height:var(--lab-bottom-edge) }
+  .lab-edge-bottom::before {
+    content:"";
+    position:absolute;
+    inset: auto 0 100%;
+    height:18px;
+    background:linear-gradient(to top,var(--lab-viewport-base),transparent);
+  }
+  html[data-ax-ios-phone] .skip-link:focus { top:calc(20px + env(safe-area-inset-top,0px)) }
+  html[data-ax-ios-phone] .lab footer { padding-bottom:calc(var(--lab-bottom-edge) + 18px) }
   html[data-ax-ios-phone] .lab::before {
-    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px,
+    background-image:linear-gradient(var(--lab-viewport-base) var(--lab-top-edge),transparent calc(var(--lab-top-edge) + 24px),
       transparent calc(100% - 30px),var(--lab-viewport-base)),var(--lab-canvas);
     background-size:100% 100%,100% 100lvh;
   }
   html[data-ax-ios-phone] .lab:has(> .ax-product-header)::after {
-    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px),var(--lab-canvas);
+    background-image:linear-gradient(var(--lab-viewport-base) var(--lab-top-edge),transparent calc(var(--lab-top-edge) + 24px)),var(--lab-canvas);
     background-size:100% 100%,100% 100lvh;
   }
 }
