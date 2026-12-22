@@ -1,4 +1,4 @@
-:root{font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:#F0F2FB;font-synthesis:none;color-scheme:light}
+:root{--lab-viewport-base:#F0F2FB;font-family:'Instrument Sans',MiSans,sans-serif;color:#293451;background:var(--lab-viewport-base);font-synthesis:none;color-scheme:light}
 body{margin:0}
 *{box-sizing:border-box}
 button,input{font:inherit}
@@ -535,6 +535,17 @@ button,input,a,pre{touch-action:manipulation}
       background-size:100% 100dvh;
       mask-image:linear-gradient(to top,transparent,rgb(0 0 0/.13) 6px,rgb(0 0 0/.87) 22px,#000 28px);
     }
+  }
+}
+@media screen and (forced-colors:none) {
+  html[data-ax-ios-phone] .lab::before {
+    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px,
+      transparent calc(100% - 30px),var(--lab-viewport-base)),var(--lab-canvas);
+    background-size:100% 100%,100% 100lvh;
+  }
+  html[data-ax-ios-phone] .lab:has(> .ax-product-header)::after {
+    background-image:linear-gradient(var(--lab-viewport-base),transparent 30px),var(--lab-canvas);
+    background-size:100% 100%,100% 100lvh;
   }
 }
 .lab #refraction{padding-top:0;border-top:0}

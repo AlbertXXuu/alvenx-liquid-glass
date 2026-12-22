@@ -232,6 +232,7 @@ function installPullRefresh() {
 }
 
 if (typeof window !== 'undefined' && navigator.maxTouchPoints > 0 &&
-    (/iP(ad|hone|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel')) {
+    !/iPhone|iPod/.test(navigator.userAgent) &&
+    (/iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel')) {
   installPullRefresh();
 }

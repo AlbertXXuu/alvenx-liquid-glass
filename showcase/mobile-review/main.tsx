@@ -35,6 +35,7 @@ const DOCUMENTATION = [
  {path:'compatibility.md', label:'Browser support', language:'en'},
  {path:'attribution.md', label:'Credits & licenses', language:'zh-CN'},
 ] as const;
+const phone = document.documentElement.hasAttribute('data-ax-ios-phone');
 
 function Showcase(){
  const {language,setLanguage,t,languageStatus}=useShowcaseLanguage();
@@ -42,7 +43,7 @@ function Showcase(){
  const optics:GlassOpticsMode=requestedOptics==='native'||requestedOptics==='flat'||requestedOptics==='svg'?requestedOptics:'auto';
  const controller=useGlassSettings({storageKey:null,optics}),{clock,settings,updateSettings,reduced,systemReduced}=controller;
  const showcase=useRef<HTMLDivElement>(null);
- const studioLight=useStudioLight(clock,showcase,settings.ambient,reduced);
+ const studioLight=useStudioLight(clock,showcase,settings.ambient,reduced,phone?12:30);
  const header=useRef<HTMLElement>(null),menuButton=useRef<HTMLButtonElement>(null),[menuOpen,setMenuOpen]=useState(false);
  const home=()=>{setMenuOpen(false);if(window.scrollY!==0)window.scrollTo({top:0,left:window.scrollX,behavior:reduced?'instant':'smooth'});};
  useLayoutEffect(()=>{
