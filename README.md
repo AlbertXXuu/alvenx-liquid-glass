@@ -45,7 +45,7 @@ npm run build
 npm run preview
 ```
 
-Open [the production build](http://127.0.0.1:4174/). For live editing, stop the preview server and run `npm run dev` at [port 5174](http://127.0.0.1:5174/). The build writes the library and types to `dist/` and the demonstration to `site-dist/`. The [preview ZIP](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/tag/ui-explore-spring-20261216) contains the website overlay with versioned asset paths. Use the source build above to run the demo locally.
+Open [the production build](http://127.0.0.1:4174/). For live editing, stop the preview server and run `npm run dev` at [port 5174](http://127.0.0.1:5174/). The build writes the library and types to `dist/` and the demonstration to `site-dist/`. The [showcase ZIP](https://github.com/AlbertXXuu/alvenx-liquid-glass/releases/download/ui-iphone-safari-20261222/alvenx-ui-iphone-safari-20261222.zip) contains the website overlay with versioned asset paths. Use the source build above to run the demo locally.
 
 ## Stable library components
 
@@ -71,11 +71,13 @@ For the stable package, run this in the consuming app.
 npm install ./alvenx-liquid-glass-1.4.1.tgz
 ```
 
-For the homepage entrance, install the .20 package. To reproduce the current showcase in an app, install the .21 package.
+Choose one preview package for your app. Install .20 to reproduce the homepage entrance.
 
 ```sh
 npm install ./alvenx-liquid-glass-1.5.0-agent.20.tgz
 ```
+
+Install .21 to reproduce the current showcase components.
 
 ```sh
 npm install ./alvenx-liquid-glass-1.5.0-agent.21.tgz
