@@ -615,6 +615,11 @@ html[data-ax-ios-phone] .lab > main { overflow-x:clip; }
 
 /* Constrain compact navigation to the usable viewport and let its own rows scroll. */
 @media(max-width:1100px) and (max-height:420px){
+ /* Fit both languages on one row when the column is wide enough. */
+ .ax-product-header nav .lab-language__panel {
+  grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));
+ }
+
  .lab :is(.ax-product-header,#alvenx-header) nav.ax-cubic-surface{
   max-block-size:calc(100vh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
   max-block-size:calc(100dvh - 112px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
@@ -622,6 +627,8 @@ html[data-ax-ios-phone] .lab > main { overflow-x:clip; }
   overscroll-behavior-y:contain;
   align-content:start;
   grid-auto-rows:max-content;
+  padding-block:8px;
+  row-gap:4px;
   background:var(--lab-menu-fill,rgb(244 249 255/.97));
   border-color:rgb(255 255 255/.68);
   clip-path:var(--ax-surface-cubic);
