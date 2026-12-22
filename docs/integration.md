@@ -4,7 +4,9 @@
 
 ## 选定版本并安装
 
-本分支记录稳定库 `v1.4.1`。复现首页轻触回弹，请固定到 [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216)，对应组件包 `1.5.0-agent.20`。复现现行展示页的 iPhone 视口边缘、透明 AX 标签图标、文字透镜与玻璃分合，请固定到 [ui-safari-edges-20261223](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-safari-edges-20261223)，组件包为 `1.5.0-agent.24`。具体下载、构建和校验步骤见 [README](../README.md)。在 React 19 宿主中安装所选发行的 `.tgz`。自行构建时，从同一标签运行 `npm ci`、`npm run build`、`npm run pack:kit`，组件包位于 `releases/`，网页预览位于 `site-dist/`。
+本分支记录稳定库 `v1.4.1`。复现首页轻触回弹，请固定到 [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216)，对应组件包 `1.5.0-agent.20`。复现现行展示页的菜单、iPhone 视口边缘、透明 AX 标签图标、文字透镜与玻璃分合，请固定到 [ui-menu-legibility-20261223](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-menu-legibility-20261223)，组件包为 `1.5.0-agent.25`。具体下载、构建和校验步骤见 [README](../README.md)。在 React 19 宿主中安装所选发行的 `.tgz`。自行构建时，从同一标签运行 `npm ci`、`npm run build`、`npm run pack:kit`，组件包位于 `releases/`，网页预览位于 `site-dist/`。
+
+菜单的阅读底色由 `showcase/mobile-review/review.css` 中的 `--lab-menu-fill` 和 `localization.css` 共用。支持带 WebKit 前缀的背景滤镜或缺少标准背景滤镜时，菜单在原高光下使用蓝白到淡紫的渐变。复核时将 Source and setup 滚到菜单后方，打开导航和语言选项，检查正文透色及焦点。
 
 展示页的视口适配在标签源码的 `index.html`、`mobile-review.html` 与 `showcase/mobile-review/review.css`。iPhone 上的两个固定实色元素直接挂在 body 下，按安全区取高度，至少 12 CSS px。顶部渐变在玻璃后方衔接，底部渐隐避开页脚操作。页面沿用原生滚动与下拉刷新。移植时，可参考 [WebKit 的取色条件](https://github.com/WebKit/WebKit/blob/77f8a2bc5a964cb740a0b27dcb2c757b0861a0c1/Source/WebCore/page/LocalFrameView.cpp#L2455-L2469) 和[渐隐示例](https://joshpuckett.me/seamless-mobile-safari/square/faded)（2026-12-23 查阅）。在真实 iPhone Safari 上检查收起和展开工具栏、转屏与下拉刷新时的系统区域。
 
