@@ -509,6 +509,9 @@ button,input,a,pre{touch-action:manipulation}
   radial-gradient(circle at 68% 88%,rgb(79 70 229/.14),transparent 38%),
   linear-gradient(145deg,#FBFDFF 0%,#F1F7FF 49%,#E7F1FF 100%)}
 .lab::before{position:fixed;z-index:-1;inset:0;content:"";pointer-events:none;background:var(--lab-canvas)}
+/* Keep transformed optical children within the phone's document scroll range
+   during orientation changes without introducing a nested scrolling element. */
+html[data-ax-ios-phone] .lab > main { overflow-x:clip; }
 /* Fade text behind the fixed glass into the matching portion of the room.
    This strip never captures input or applies a filter to the long document. */
 @media screen and (forced-colors:none) {
