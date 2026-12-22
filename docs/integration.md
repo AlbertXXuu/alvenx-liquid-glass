@@ -4,7 +4,7 @@
 
 ## 选定版本并安装
 
-本分支记录稳定库 `v1.4.1`。复现首页轻触回弹，请固定到 [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216)，对应组件包 `1.5.0-agent.20`。复现现行展示页的文字透镜、玻璃分合与 iPhone Safari 修正，请固定到 [ui-iphone-safari-20261222](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-iphone-safari-20261222)，组件包为 `1.5.0-agent.21`。具体下载、构建和校验步骤见 [README](../README.md)。在 React 19 宿主中安装所选发行的 `.tgz`。自行构建时，从同一标签运行 `npm ci`、`npm run build`、`npm run pack:kit`，组件包位于 `releases/`，网页预览位于 `site-dist/`。
+本分支记录稳定库 `v1.4.1`。复现首页轻触回弹，请固定到 [ui-explore-spring-20261216](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-explore-spring-20261216)，对应组件包 `1.5.0-agent.20`。复现现行展示页的文字透镜、玻璃分合与 iPhone Safari 修正，请固定到 [ui-iphone-volume-20261222](https://github.com/AlbertXXuu/alvenx-liquid-glass/tree/ui-iphone-volume-20261222)，组件包为 `1.5.0-agent.22`。具体下载、构建和校验步骤见 [README](../README.md)。在 React 19 宿主中安装所选发行的 `.tgz`。自行构建时，从同一标签运行 `npm ci`、`npm run build`、`npm run pack:kit`，组件包位于 `releases/`，网页预览位于 `site-dist/`。
 
 ## 包入口与生命周期
 
